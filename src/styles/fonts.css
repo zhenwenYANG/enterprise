@@ -1,0 +1,53 @@
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2.0';
+  src: url('/fonts/otf/AlibabaPuHuiTi-2-45-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2.0';
+  src: url('/fonts/otf/AlibabaPuHuiTi-2-55-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2.0';
+  src: url('/fonts/otf/AlibabaPuHuiTi-2-65-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2.0';
+  src: url('/fonts/otf/AlibabaPuHuiTi-2-75-SemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2.0';
+  src: url('/fonts/otf/AlibabaPuHuiTi-2-85-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+* {
+  font-family: 'Alibaba PuHuiTi 2.0', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}

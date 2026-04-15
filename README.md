@@ -1,4 +1,4 @@
-# frontend_enterprise_agentic_intelligence
+# frontend_enterprise_manage
 
 
 
@@ -15,14 +15,14 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin http://192.168.3.228:8881/l4_saas_of_enterprise_agentic_intelligence/frontend_enterprise_agentic_intelligence.git
+git remote add origin http://192.168.3.228:8881/l4_saas_of_enterprise_agentic_intelligence/frontend_enterprise_manage.git
 git branch -M main
 git push -uf origin main
 ```
 
 ## Integrate with your tools
 
-- [ ] [Set up project integrations](http://192.168.3.228:8881/l4_saas_of_enterprise_agentic_intelligence/frontend_enterprise_agentic_intelligence/-/settings/integrations)
+- [ ] [Set up project integrations](http://192.168.3.228:8881/l4_saas_of_enterprise_agentic_intelligence/frontend_enterprise_manage/-/settings/integrations)
 
 ## Collaborate with your team
 
