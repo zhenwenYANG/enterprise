@@ -1,0 +1,90 @@
+---
+alwaysApply: true
+---
+
+# 静态资源路径规范
+
+## 资源目录结构
+
+所有静态图片、图标等资源必须存放在 `src/assets/` 目录下，不使用 `public/` 目录存放业务图片。
+
+### 标准目录结构
+
+```
+src/assets/
+├── images/
+│   ├── dashboard/        # 仪表盘相关图片
+│   ├── icons/           # 业务图标
+│   ├── illustrations/   # 插图、空状态图
+│   └── logos/           # 品牌 Logo
+└── fonts/               # 自定义字体（如有）
+```
+
+## 引用方式
+
+### 图片资源
+
+在组件中通过 `import` 方式引用：
+
+```typescript
+import clusterIcon from '@/assets/images/dashboard/cluster-icon.png';
+
+<img src={clusterIcon} alt="服务集群" className="w-auto h-3" />
+```
+
+### SVG 资源
+
+SVG 可以作为 React 组件引用（需配置 Vite 插件）：
+
+```typescript
+import { ReactComponent as Logo } from '@/assets/images/logos/logo.svg';
+
+<Logo className="w-6 h-6" />
+```
+
+或作为普通图片引用：
+
+```typescript
+import logoSvg from '@/assets/images/logos/logo.svg';
+
+<img src={logoSvg} alt="Logo" className="w-6 h-6" />
+```
+
+## Public 目录规则
+
+`public/` 目录仅用于以下资源：
+- `favicon.svg` / `favicon.ico` - 网站图标
+- `Icon.svg` - 应用图标
+- `fonts/` - 公共字体文件（通过 CSS 引用）
+- 其他需要固定 URL 路径的资源
+
+## 路径别名
+
+使用 `@/assets/` 别名引用资源，不使用相对路径：
+
+```typescript
+// ✅ 正确
+import icon from '@/assets/images/icons/user.png';
+
+// ❌ 错误
+import icon from '../../../assets/images/icons/user.png';
+```
+
+## 资源命名
+
+- 使用 kebab-case：`cluster-icon.png`、`user-avatar.jpg`
+- 避免空格和中文：`cluster icon.png` ❌
+- 描述性命名：`cluster-icon.png` ✅ vs `image17.png` ❌
+
+## 资源优化
+
+- 图片尽量使用 PNG 或 WebP 格式
+- SVG 优先用于图标和简单图形
+- 大图片考虑压缩优化（TinyPNG 等工具）
+- 避免在代码中硬编码 base64 图片
+
+## Vite 处理机制
+
+- `src/assets/` 下的资源会被 Vite 处理和优化
+- Import 的资源 URL 会自动添加 hash 用于缓存控制
+- 小于 4KB 的资源可能被内联为 base64

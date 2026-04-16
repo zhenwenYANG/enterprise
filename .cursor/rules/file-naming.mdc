@@ -1,0 +1,57 @@
+---
+alwaysApply: true
+---
+
+---
+description: Source file and folder naming — PascalCase TSX; pages use kebab-case feature dirs + index barrel
+alwaysApply: false
+globs:
+---
+
+# File naming
+
+Paths below are relative to `frontend_algorithm_platform` project root. **TS/TSX 源文件以 `PascalCase` 为主**（如 `PointManagementPage.tsx`）。**`src/app/pages` 下功能目录以现网 `kebab-case` 为准**（如 `point-management/`），与 `routes` 目录导入一致。
+
+## Pages (`src/app/pages/`)
+
+- **Multi-file feature**（侧栏 + 多视图 + `types` / `utils`）
+  - **Folder**: **`kebab-case`** feature dir — e.g. `point-management/`, `event-management/`, `media-asset-management/`（与现网一致）。
+  - **Route entry**: **`routes.ts`** imports from **`./pages/{feature-dir}`**（解析该目录 `index.ts`）；不在 `pages/` 根目录保留薄 re-export。
+  - **Screen**: `{FeaturePrefix}Page.tsx` — e.g. `PointManagementPage.tsx`, `EventManagementPage.tsx`.
+  - **Split UI** in that folder: `{FeaturePrefix}{Role}.tsx` — e.g. `PointManagementSidebar.tsx`, `PointDetailPage.tsx`。
+  - **Shared in folder**: `types.ts`, `utils.ts`, `utils.test.ts`, `index.ts`；`index.ts` 导出路由使用的页面组件。
+
+- **Single-file or主导航页面**
+  - 放入 **`kebab-case` 子目录** + `*Page.tsx` + `index.ts` — e.g. `dashboard/DashboardPage.tsx`, `run-logs/RunLogsPage.tsx`, `login/LoginPage.tsx`。
+  - **`WorkflowManagement/`** 等历史 **PascalCase** 目录保留，不强制改名。
+
+## Layouts (`src/app/layouts/`)
+
+- **`PascalCase.tsx`** — e.g. `MainLayout.tsx`, `ProtectedRoute.tsx`.
+
+## App-level components (`src/app/components/`)
+
+- **Domain / feature** (not shadcn): **`PascalCase`** files — e.g. `VideoPlayer.tsx`, `flow/FlowCanvas.tsx`, `figma/ImageWithFallback.tsx`.
+- **Feature subfolders** under `components/`: **`PascalCase`** if multi-file package — e.g. `LivePlayer/LivePlayer.tsx` + `index.ts` (not `live-player` for new modules).
+- **Generic buckets** may stay short lowercase single segment where already used — e.g. `flow/types.ts`, `flow/dummy.ts`.
+
+## shadcn/ui (`src/app/components/ui/`)
+
+- **Only here**: **`kebab-case.tsx`** to match upstream shadcn — e.g. `button.tsx`, `alert-dialog.tsx`, `toggle-group.tsx`, `use-mobile.ts`, `utils.ts`. Do not rename these to PascalCase.
+
+## Data & lib
+
+- **`src/app/data/`**（可选）：仅放**多模块共享**且不宜塞进某一 feature 的轻量常量/类型；**单功能专用类型**放在该功能目录（如 `components/flow/types.ts`）。
+- **`src/lib/`**: **`lowercase`** short module — e.g. `api.ts`, `supabase.ts`.
+
+## Routing & app shell
+
+- **`src/app/routes.ts`**, **`src/main.tsx`**, **`src/app/App.tsx`**: keep these fixed lowercase / conventional names.
+
+## Tests
+
+- Co-located **`*.test.ts`** / **`*.test.tsx`** next to the module under test.
+
+## Legacy vs new
+
+- **`WorkflowManagement/`** 等为 PascalCase 模块目录，与 **`kebab-case`** 业务目录并存；新菜单页优先 **`kebab-case` 目录 + `index.ts`**，与 `routes.ts` 直连导入一致。

@@ -1,0 +1,42 @@
+---
+alwaysApply: true
+---
+
+---
+description: Flow canvas node types and interaction patterns
+alwaysApply: false
+globs: src/app/components/flow/**
+---
+
+# Flow Canvas Conventions
+
+## Type system
+- `FlowNode` = `Node<FlowNodeData, 'flowNode'>` — React Flow generic node
+- Business type lives in `data.nodeType: NodeType` — NOT in `node.type`
+- `node.type` is always the string `'flowNode'` (React Flow custom node key)
+- Config panel receives `ConfigPanelNode` (not `FlowNode`) — use `node.nodeType`, not `node.type`
+
+## Node color system (zinc grayscale)
+| Category | Color |
+|----------|-------|
+| camera | `#18181b` |
+| model | `#3f3f46` |
+| function / switch / filter / delay | `#52525b` |
+| save / mqtt / kafka / http / stream / capture / preview | `#71717a` |
+
+## Drag & drop (palette → canvas)
+- Use HTML5 `e.dataTransfer.setData('nodeType', type)` in palette
+- Use `screenToFlowPosition({ x, y })` in canvas drop handler
+- ❌ Do NOT use react-dnd hooks (`useDrag` / `useDrop` / `DndProvider`)
+
+## Config panel trigger
+- Double-click node: `onNodeDoubleClick` → `setConfigNodeId(node.id)`
+- Context menu: `window.dispatchEvent(new CustomEvent('flow:openConfig', { detail: id }))`
+
+## Edge deletion
+- Click edge: `onEdgeClick` removes it from state
+- Delete key: React Flow `deleteKeyCode={['Delete', 'Backspace']}`
+
+## Node templates
+- `createTrafficJamFlow()` / `createConstructionFlow()` / `createAccidentFlow()` in `types.ts`
+- Templates follow: `camera → model → function → switch → [delay] → function → mqtt + save`

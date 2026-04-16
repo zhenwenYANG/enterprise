@@ -1,0 +1,130 @@
+---
+alwaysApply: true
+---
+
+# Systematic Refactoring Rule
+
+## Scope
+任何涉及**批量统一修改**的任务（样式、配置、API、命名等）
+
+## Core Principle
+**从架构到实现，从根源到表象，从共享到个体**
+
+## Mandatory Steps
+
+### Step 1: Architecture Analysis (5min)
+**先找共享配置和基础设施，不要直接改业务代码**
+
+```bash
+# 1. 找所有可能的共享配置文件
+find . -name "*shared*" -o -name "*base*" -o -name "*common*" -o -name "*config*"
+
+# 2. 找类型定义和常量
+find . -name "*types.ts" -o -name "*constants.ts" -o -name "*theme*"
+
+# 3. 检查是否有工具函数/HOC/Provider
+grep -r "export.*function\|export.*const" src/shared src/common src/utils
+```
+
+**输出**: 列出所有影响范围的基础设施文件
+
+### Step 2: Global Search (3min)
+**用 grep 找出所有同类问题，不要遗漏**
+
+```bash
+# 模式：grep -rn "<要查找的模式>" <目录> --include="<文件类型>"
+
+# 例如：统一样式
+grep -rn "text-zinc-[0-9]00\|text-xs\|text-sm" src/app/pages --include="*.tsx"
+
+# 例如：统一API调用
+grep -rn "fetch(.*api" src/ --include="*.ts"
+
+# 例如：统一命名
+grep -rn "className.*button" src/ --include="*.tsx"
+```
+
+**输出**: 所有需要修改的位置清单
+
+### Step 3: Root Cause Fix (5min)
+**从根源批量修正，不要一个个改**
+
+优先级：
+1. **共享配置文件** (影响所有) - `listTableSticky.ts`, `theme.ts`
+2. **父组件/容器** (影响多个子组件) - `<thead>`, `<tbody>`, Provider
+3. **批量脚本** (sed/awk) - 处理重复模式
+4. **个体文件** (最后才单独改) - 只在前三步无法覆盖时使用
+
+```bash
+# 优先使用 sed 批量替换
+for file in $(find src -name "*.tsx"); do
+  sed -i '' 's/old-pattern/new-pattern/g' "$file"
+done
+```
+
+### Step 4: Verification (2min)
+**验证是否还有遗漏**
+
+```bash
+# 1. 再次全局搜索，确保没有残留
+grep -rn "<old-pattern>" src/
+
+# 2. 构建验证
+npm run build
+
+# 3. 类型检查（如果项目有）
+npm run type-check
+```
+
+## Anti-Patterns (禁止)
+
+❌ **直接改业务代码，不检查是否有共享配置**
+❌ **改完一个文件就停止，不搜索是否还有其他文件**
+❌ **手动一个个改，不用批量命令**
+❌ **改完不验证，不运行全局搜索确认**
+
+## Checklist
+
+每次批量修改前必须回答：
+
+- [ ] 我检查了所有 shared/common/base 文件了吗？
+- [ ] 我用 grep 全局搜索了所有同类问题了吗？
+- [ ] 我优先修改了共享配置/父组件了吗？
+- [ ] 我用了批量命令而不是手动一个个改了吗？
+- [ ] 我重新 grep 验证没有遗漏了吗？
+- [ ] 我运行了构建验证了吗？
+
+## Example (本次教训)
+
+**❌ 错误做法**：
+1. 看到表格样式问题
+2. 直接改 PointManagementTableView.tsx
+3. 再改 InferenceServerTableView.tsx
+4. 再改... (重复7-8次)
+5. 用户反馈：还有遗漏
+
+**✅ 正确做法**：
+1. 搜索 `find . -name "*sticky*" -name "*shared*"` → 发现 `listTableSticky.ts`
+2. 检查 `STICKY_TH_BASE` → 发现根源：`text-zinc-500`
+3. 修改 `STICKY_TH_BASE` → 一次性修正所有固定列
+4. `sed` 批量修改所有 `<tbody>` → 统一内容样式
+5. `grep` 验证 → 确认无遗漏
+6. `npm run build` → 完成
+
+**时间对比**：
+- 错误做法：30-40分钟，还有遗漏，用户不满
+- 正确做法：15分钟，完全覆盖，一次到位
+
+## Application Scenarios
+
+此规范适用于（但不限于）：
+
+- 统一 UI 样式（颜色、字号、间距）
+- 重构 API 调用方式
+- 统一命名规范
+- 迁移配置系统
+- 批量更新依赖用法
+- 统一错误处理
+- 重构状态管理
+
+**核心思想**：任何需要"批量改多个文件"的任务，都要先找共享层，再用工具批量处理

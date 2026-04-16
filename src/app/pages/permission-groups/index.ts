@@ -1,0 +1,1 @@
+export { PermissionGroupsPage } from './PermissionGroupsPage'

@@ -1,0 +1,87 @@
+---
+alwaysApply: true
+---
+
+---
+description: Workflow node architecture — schema-driven design; use GenericNodeConfig; avoid custom renderers
+alwaysApply: false
+---
+
+# Scope
+
+- All workflow node implementation in `src/app/pages/WorkflowManagement`
+- Applies when adding new node types or modifying node configuration UI
+
+# Core Principle
+
+- **Schema-driven architecture**: node config UI auto-generated from `schemaCatalog.ts`
+- **Generic components first**: use `GenericNodeConfig` and panel components
+- **Custom renderers are rare**: only for complex interactive UI
+
+# Default Renderer
+
+- Use `GenericNodeConfig` for all nodes unless special UI needed
+- `GenericNodeConfig` reads schema from `getNodeSchemaDoc(nodeType)`
+- Automatically renders subtypes via `SubtypeConfigurator`
+- Automatically renders config fields via `ObjectKeyValueJsonSection`
+- Special handling: `DispatchCategoriesEditor` for `logic_dispatch`, `StructuredNodeScriptPanel` for `node_script`
+
+# When Custom Renderer Needed
+
+- Complex linked module interaction (e.g. `StartCameraConfig`: select points, edit validation, preview masks)
+- Multi-step wizard with guided flow
+- Visual editor (ROI drawing, mask editing on canvas)
+- Real-time preview requiring live data
+
+# When Custom Renderer NOT Needed
+
+- Node has subtypes → use `SubtypeConfigurator`
+- Node has many config fields → use `ObjectKeyValueJsonSection`
+- Node needs code editor → use `StructuredNodeScriptPanel`
+- Node needs conditional branching → use `DispatchCategoriesEditor` or `FlexibleRuleBuilder`
+
+# Adding New Node Type
+
+- Define schema in `schemaCatalog.ts` with `node_type`, `node_name`, `node_description`, `node_config`, `subtypes`, `node_input`, `node_output`
+- Add icon in `nodeIcons.ts`
+- Verify palette group in `paletteGroups.ts` or set `palette_group` in schema
+- Seed Supabase `default_block_configs` table with matching schema
+- Test: drag node to canvas, open config panel, verify `GenericNodeConfig` renders correctly, modify and save, reload and verify persistence
+- Only create custom renderer if `GenericNodeConfig` cannot handle the UI
+
+# Reusable Panel Components
+
+- `SubtypeConfigurator`: subtype dropdown + config per subtype
+- `SelectableIdListSection`: select items from candidates (monitor points, media assets, models)
+- `StructuredNodeScriptPanel`: Monaco Editor for scripts
+- `FlexibleRuleBuilder`: build validation/filter rules
+- `DispatchCategoriesEditor`: edit categories/conditions for `logic_dispatch`
+- `ObjectKeyValueJsonSection`: generic key-value config editor
+- `PromptField`: multiline prompt input with character count
+- `VariableSchemaSection`: JSON schema editor for output variables
+- `Section`, `InsetCard`, `RuleRows`, `FooterAction`: layout components
+
+# Data Storage
+
+- All user-editable config stored in `node_config` field of `WorkflowNodeData`
+- `node_config.selected_subtype`: current subtype key
+- `node_config.subtypes`: object keyed by subtype with `name` and `config` per subtype
+- Do not add config fields outside `node_config`; only top-level fields for system metadata
+
+# Common Mistakes
+
+- Creating custom renderer for every new node → use `GenericNodeConfig`
+- Hardcoding config fields in custom renderer → read schema from `getNodeSchemaDoc(nodeType)`
+- Duplicating subtype selection logic → use `SubtypeConfigurator`
+- Schema mismatch between `schemaCatalog.ts` and Supabase → keep in sync
+- Adding config outside `node_config` → all config goes in `node_config`
+
+# Key Files
+
+- `src/app/pages/WorkflowManagement/node-config/schemaCatalog.ts`: schema definitions
+- `src/app/pages/WorkflowManagement/node-config/renderers/GenericNodeConfig.tsx`: default renderer
+- `src/app/pages/WorkflowManagement/node-config/renderers/StartCameraConfig.tsx`: custom renderer example
+- `src/app/pages/WorkflowManagement/node-config/panel/`: reusable panel components
+- `src/app/pages/WorkflowManagement/node-config/registry.ts`: renderer registration
+- `src/app/pages/WorkflowManagement/WorkflowNodes/nodeIcons.ts`: node icons
+- `src/app/pages/WorkflowManagement/WorkflowEditor/paletteGroups.ts`: node grouping

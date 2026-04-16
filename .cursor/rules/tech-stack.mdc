@@ -1,0 +1,43 @@
+---
+alwaysApply: true
+---
+
+---
+description: Tech stack constraints and forbidden libraries
+alwaysApply: true
+globs:
+---
+
+# Tech Stack
+
+## Use
+- **React 18 + TypeScript + Vite** — framework and build tool
+- **shadcn/ui** (`src/app/components/ui/`) — all UI components; use Radix UI primitives directly only when shadcn/ui lacks the component
+- **@xyflow/react** — flow canvas; handles drag, pan, zoom, connect
+- **@monaco-editor/react** — code editing (function node in orchestration canvas)
+- **@rjsf/core** — JSON Schema dynamic form rendering for function node parameters
+- **mpegts.js** — HTTP-FLV/WebSocket-FLV video playback for live streaming
+- **@tanstack/react-table** — data tables for model/point management lists
+- **xlsx** — Excel export for alert data
+- **pdfmake** — PDF export for alert data (supports Chinese)
+- **Tailwind CSS** — all styling; avoid raw inline style objects except for dynamic values (e.g. node color)
+- **lucide-react** — icons only, no other icon library
+- **react-router** — client-side routing
+- **@supabase/supabase-js** — data layer until backend REST API (`/api/v1/`) is ready
+- **papaparse** — CSV parsing for training results (YOLO model upload)
+- **js-yaml** — YAML parsing for training args (YOLO model upload)
+- **react-markdown + remark-gfm** — markdown rendering in model detail pages
+- **@tailwindcss/typography** — prose styling for markdown content
+- **recharts** — 仪表盘告警趋势等图表（`ResponsiveContainer` + `LineChart` / `BarChart`）
+- **Native WebSocket** — 仪表盘 `/dashboard/realtime` 实时帧（与 `VITE_API_BASE` 同主机推导 `ws://` / `wss://`）
+
+## Forbidden
+- ❌ `@mui/material` / `@emotion/react` / `@emotion/styled` — removed
+- ❌ `react-dnd` / `react-dnd-html5-backend` — removed; use HTML5 `dataTransfer` API
+- ❌ `react-simple-code-editor` / `prismjs` — removed; use `@monaco-editor/react`
+- ❌ Vue Flow / `vue-flow` — project uses React, not Vue
+- ❌ `react-slick` — removed
+
+## Not yet implemented (do not stub)
+- Auto failover stream switching — backend pending
+- 仪表盘环节详情 Drawer、管道画布缩放平移 — PR Undo，待后续迭代

@@ -1,15 +1,26 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
+  Brain,
+  Database,
   LayoutDashboard,
   Building2,
   Users,
+  Target,
+  Shield,
+  Route,
+  CircuitBoard,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
   User,
   LogOut,
+  Network,
+  Server,
+  Sparkles,
+  FolderOpen,
 } from 'lucide-react'
+import { cn } from '@/app/components/ui/utils'
 import { APP_VERSION } from '@/app/config/version'
 import { useAuth } from '@/app/contexts/AuthContext'
 import {
@@ -19,11 +30,139 @@ import {
   DropdownMenuTrigger,
 } from '@/app/components/ui/dropdown-menu'
 
-const NAV_ITEMS = [
-  { path: '/', icon: LayoutDashboard, label: '概览' },
+/**
+ * 主导航共 7 项（与路由一致）。侧栏按 Figma：**3 | 4 | 4 | 2** 共 13 格 + 分隔线
+ * - 第 1 组 3：仪表盘、效率评估、权限分组
+ * - 第 2 组 4：终端路由、模型网关、提效广场、企业云盘
+ * - 第 3 组 4：租户、用户、服务、模型（快捷）
+ * - 第 4 组 2：网络、数据（快捷）
+ */
+const PRIMARY_NAV = [
+  { path: '/', icon: LayoutDashboard, label: '仪表盘' },
+  { path: '/efficiency-evaluation', icon: Target, label: '效率评估' },
+  { path: '/permission-groups', icon: Shield, label: '权限分组' },
+  { path: '/terminal-routing', icon: Route, label: '终端路由' },
+  { path: '/model-gateway', icon: CircuitBoard, label: '模型网关' },
+  { path: '/efficiency-plaza', icon: Sparkles, label: '提效广场' },
+  { path: '/cloud-drive', icon: FolderOpen, label: '企业云盘' },
+] as const
+
+const SECONDARY_NAV = [
   { path: '/tenants', icon: Building2, label: '租户' },
   { path: '/users', icon: Users, label: '用户' },
 ] as const
+
+const ALL_NAV_FOR_HEADER = [...PRIMARY_NAV, ...SECONDARY_NAV] as const
+
+function SidebarIconSeparator() {
+  return <div className="mx-auto h-px w-5 bg-zinc-200" aria-hidden />
+}
+
+const SIDEBAR_QUICK_ICONS = [
+  { icon: Server, label: '服务' },
+  { icon: Brain, label: '模型' },
+  { icon: Network, label: '网络' },
+  { icon: Database, label: '数据' },
+] as const
+
+function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
+  const location = useLocation()
+  const iconBtn =
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20'
+
+  const navLinkClass = (isActive: boolean) =>
+    cn(
+      'transition-all duration-200',
+      collapsed
+        ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'
+        : 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5',
+      isActive
+        ? 'bg-zinc-900 font-medium text-white shadow-sm'
+        : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900',
+    )
+
+  return (
+    <nav
+      className={cn(
+        'flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto border-b border-zinc-200/80 px-3 py-3',
+        collapsed ? 'items-center' : 'items-stretch',
+      )}
+    >
+      {PRIMARY_NAV.slice(0, 3).map(item => {
+        const isActive =
+          item.path === '/'
+            ? location.pathname === '/'
+            : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+        const Icon = item.icon
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={navLinkClass(isActive)}
+            title={item.label}
+          >
+            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
+          </NavLink>
+        )
+      })}
+
+      <SidebarIconSeparator />
+
+      {PRIMARY_NAV.slice(3, 7).map(item => {
+        const isActive =
+          item.path === '/'
+            ? location.pathname === '/'
+            : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+        const Icon = item.icon
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={navLinkClass(isActive)}
+            title={item.label}
+          >
+            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
+          </NavLink>
+        )
+      })}
+
+      <SidebarIconSeparator />
+
+      {SECONDARY_NAV.map(item => {
+        const isActive =
+          location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+        const Icon = item.icon
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={navLinkClass(isActive)}
+            title={item.label}
+          >
+            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
+          </NavLink>
+        )
+      })}
+
+      {SIDEBAR_QUICK_ICONS.slice(0, 2).map(({ icon: Icon, label }) => (
+        <button key={label} type="button" className={iconBtn} title={label}>
+          <Icon className="h-4 w-4" />
+        </button>
+      ))}
+
+      <SidebarIconSeparator />
+
+      {SIDEBAR_QUICK_ICONS.slice(2, 4).map(({ icon: Icon, label }) => (
+        <button key={label} type="button" className={iconBtn} title={label}>
+          <Icon className="h-4 w-4" />
+        </button>
+      ))}
+    </nav>
+  )
+}
 
 function MainLayoutSidebar({
   collapsed,
@@ -56,31 +195,7 @@ function MainLayoutSidebar({
         )}
       </div>
 
-      <nav className="flex-1 py-4 px-3 overflow-y-auto space-y-1">
-        {NAV_ITEMS.map(item => {
-          const isActive =
-            item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path)
-          const Icon = item.icon
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={`
-                flex items-center ${collapsed ? 'justify-center' : 'gap-3 px-3'} py-2.5 rounded-lg transition-all duration-200
-                ${
-                  isActive
-                    ? 'bg-zinc-900 text-white font-medium shadow-sm'
-                    : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
-                }
-              `}
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : ''}`} />
-              {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
-            </NavLink>
-          )
-        })}
-      </nav>
+      <MainLayoutSidebarNavIcons collapsed={collapsed} />
 
       <div className="p-3 border-t border-zinc-200/80 space-y-1">
         <NavLink
@@ -112,16 +227,24 @@ function MainLayoutSidebar({
   )
 }
 
-function MainLayoutHeader() {
+export function MainLayoutHeader({ leading }: { leading?: ReactNode } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
 
-  let current = NAV_ITEMS.find(item =>
-    item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path),
+  let current = ALL_NAV_FOR_HEADER.find(item =>
+    item.path === '/'
+      ? location.pathname === '/'
+      : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
   )?.label
   if (location.pathname === '/settings') {
     current = '系统设置'
+  }
+  if (location.pathname.startsWith('/efficiency-evaluation/dataset/')) {
+    current = '效率评估 · 评估数集'
+  }
+  if (location.pathname.startsWith('/efficiency-plaza/app/')) {
+    current = '提效广场 · 应用维护'
   }
   if (!current) {
     current = '管理后台'
@@ -136,8 +259,14 @@ function MainLayoutHeader() {
 
   return (
     <header className="h-14 bg-white border-b border-zinc-200 flex items-center flex-shrink-0 z-10">
-      <div className="h-full flex items-center gap-2 px-4 min-w-0 border-r border-zinc-200">
-        <div className="flex flex-col gap-0.5 whitespace-nowrap">
+      <div
+        className={cn(
+          'h-full flex items-center px-4 min-w-0 border-r border-zinc-200',
+          leading ? 'gap-3' : 'gap-2',
+        )}
+      >
+        {leading}
+        <div className="flex min-w-0 flex-col gap-0.5 whitespace-nowrap">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-zinc-900">企业智能体 · 管理后台</span>
             <span className="text-xs text-zinc-500">{APP_VERSION}</span>

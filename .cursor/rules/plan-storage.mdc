@@ -1,0 +1,44 @@
+---
+alwaysApply: true
+---
+
+---
+description: Plan file storage location and naming conventions
+alwaysApply: true
+globs:
+---
+
+# Plan 文件存储规则
+
+## 存储位置
+
+所有 Plan 文件必须存储在**项目根目录**的 `.cursor/plans/` 目录下，不使用全局 plan 目录。
+
+- ✅ 正确路径: `frontend_algorithm_platform/.cursor/plans/<plan-name>.plan.md`
+- ❌ 错误路径: `/Users/<user>/.cursor/plans/<plan-name>.plan.md`
+
+## 文件命名
+
+Plan 文件命名格式: `<kebab-case-name>_<timestamp>.plan.md`
+
+示例:
+- `agents-architecture-refactor_20260316.plan.md`
+- `live-stream-feature_20260316.plan.md`
+
+## 版本控制
+
+`.cursor/plans/` 目录应纳入 Git 版本控制，便于团队协作和历史追溯。
+
+在 `.gitignore` 中确保不排除此目录:
+```gitignore
+# 允许 plan 文件提交
+!.cursor/plans/
+```
+
+## CreatePlan 工具使用
+
+当调用 CreatePlan 工具时，始终：
+1. 检查项目根目录的 `.cursor/plans/` 目录是否存在
+2. 不存在则先创建目录
+3. 将生成的 plan 文件写入该目录
+4. 返回相对于项目根目录的路径给用户

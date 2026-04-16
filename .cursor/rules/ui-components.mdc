@@ -1,0 +1,36 @@
+---
+alwaysApply: true
+---
+
+---
+description: UI component conventions — shadcn/ui standard
+globs: src/**/*.tsx
+alwaysApply: false
+---
+
+# UI Component Conventions
+
+**完整 UI 设计规范**: 见 `@.cursor/rules/figma-ui-spec.mdc`（基于 Figma 设计稿）
+
+## Component source
+- Always use components from `src/app/components/ui/` (shadcn/ui)
+- For new components not yet in `ui/`, add via shadcn CLI or manually following the same pattern
+- ❌ Do NOT import from `@mui/material`, `antd`, or any other component library
+
+## Styling
+- Tailwind CSS utility classes — primary styling method
+- `cn()` utility (`clsx` + `tailwind-merge`) for conditional classes
+- Dynamic values (node colors, pixel positions) may use inline `style={{}}`
+- ❌ Do NOT use CSS Modules or styled-components
+
+## Color palette
+- Zinc grayscale for canvas and neutral UI: `zinc-50` through `zinc-950`
+- Brand primary: CSS var `--color-primary` / `--color-primary-muted`
+- Destructive: `red-500` for delete/error states
+
+## Icons
+- `lucide-react` only
+- Size convention: toolbar `w-3.5 h-3.5`, node icon `w-4 h-4`, dialog icon `w-5 h-5`
+
+## Notifications
+- Use `sonner` toast (`import { toast } from 'sonner'`) — not browser `alert()`
