@@ -1,18 +1,18 @@
-import { Fragment, useState, type ComponentType, type ReactNode } from 'react'
-import {
-  CalendarDays,
-  ChevronDown,
-  Cloud,
-  Database,
-  FileText,
-  ImageIcon,
-  LayoutGrid,
-  Monitor,
-  Network,
-  Server,
-  User,
-  Users,
-} from 'lucide-react'
+import { useState, type ComponentType, type ReactNode } from 'react'
+import { ChevronDown, Server } from 'lucide-react'
+import avatarAgentContact1 from '@/assets/images/icons/dashboard/Contact to 1.svg'
+import avatarAgentContact2 from '@/assets/images/icons/dashboard/Contact to 2.svg'
+import avatarAgentDrone from '@/assets/images/icons/dashboard/drone.svg'
+import avatarAgentFinder from '@/assets/images/icons/dashboard/Finder.svg'
+import figmaMetricAppWindow from '@/assets/images/icons/dashboard/figma-metric-app-window.svg'
+import figmaMetricBoomBox from '@/assets/images/icons/dashboard/figma-metric-boom-box.svg'
+import figmaMetricFileBox from '@/assets/images/icons/dashboard/figma-metric-file-box.svg'
+import figmaMetricMonitorSmartphone from '@/assets/images/icons/dashboard/figma-metric-monitor-smartphone.svg'
+import figmaMetricFinderFace from '@/assets/images/icons/dashboard/figma-metric-finder-face.svg'
+import figmaMetricFinderStar from '@/assets/images/icons/dashboard/figma-metric-finder-star.svg'
+import figmaMetricStatDivider from '@/assets/images/icons/dashboard/figma-metric-stat-divider.svg'
+import figmaSidebarEnterpriseCloud from '@/assets/images/icons/dashboard/figma-sidebar-enterprise-cloud.svg'
+import figmaSidebarVectorData from '@/assets/images/icons/dashboard/figma-sidebar-vector-data.svg'
 import {
   ChartDimensionDropdown,
   type ChartDimensionId,
@@ -105,15 +105,20 @@ function ServerSection() {
   )
 }
 
-/** Figma 2266:10937 Sidebar Group Label：标题行 + 虚线 + 子行 */
+/**
+ * Figma 2266:10937 Sidebar Group Label：标题行 + 虚线 + 子行。
+ * `iconSrc`：稿内导出的 16×16 矢量（与 lucide 二选一）。
+ */
 function SidebarFilterSection({
   title,
   icon: Icon,
+  iconSrc,
   right,
   children,
 }: {
   title: string
-  icon: ComponentType<{ className?: string }>
+  icon?: ComponentType<{ className?: string }>
+  iconSrc?: string
   right?: ReactNode
   children: ReactNode
 }) {
@@ -122,7 +127,18 @@ function SidebarFilterSection({
       <div className="flex flex-col gap-1.5 px-3 py-2">
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Icon className="size-4 shrink-0 text-zinc-600" aria-hidden />
+            {iconSrc != null ? (
+              <span className="relative h-4 w-4 shrink-0 overflow-hidden" aria-hidden>
+                <img
+                  src={iconSrc}
+                  alt=""
+                  className="size-full max-w-none object-contain"
+                  draggable={false}
+                />
+              </span>
+            ) : Icon != null ? (
+              <Icon className="size-4 shrink-0 text-zinc-600" aria-hidden />
+            ) : null}
             <span className="max-w-[180px] truncate text-xs font-semibold leading-4 text-zinc-800">{title}</span>
           </div>
           {right != null ? <div className="shrink-0">{right}</div> : null}
@@ -134,12 +150,87 @@ function SidebarFilterSection({
   )
 }
 
-const SIDEBAR_METRIC_ICONS = [
-  { Icon: Monitor, value: '20' },
-  { Icon: FileText, value: '6' },
-  { Icon: CalendarDays, value: '3' },
-  { Icon: ImageIcon, value: '5' },
-  { Icon: Server, value: '3' },
+/** Figma 2266:10950 — 五列指标；第 4 列为 Finder 叠图（2270:12218：脸 + 星标点缀，非单张 Finder.svg） */
+type SidebarMetricItem =
+  | { variant: 'asset'; src: string; value: string }
+  | { variant: 'finderLayers'; value: string }
+
+const SIDEBAR_METRIC_ITEMS: readonly SidebarMetricItem[] = [
+  { variant: 'asset', src: figmaMetricMonitorSmartphone, value: '20' },
+  { variant: 'asset', src: figmaMetricFileBox, value: '6' },
+  { variant: 'asset', src: figmaMetricAppWindow, value: '3' },
+  { variant: 'finderLayers', value: '5' },
+  { variant: 'asset', src: figmaMetricBoomBox, value: '3' },
+]
+
+/** Figma 2270:12218 — 16×16 内绝对定位叠放 */
+function SidebarMetricFinderIcon() {
+  return (
+    <div className="relative size-4 shrink-0 overflow-visible" aria-hidden>
+      <div className="absolute left-[1.33px] top-[1.33px] z-0 size-[13.333px]">
+        <div className="absolute inset-[-3.75%]">
+          <img
+            src={figmaMetricFinderFace}
+            alt=""
+            className="block size-full max-w-none"
+            draggable={false}
+          />
+        </div>
+      </div>
+      <div className="absolute bottom-[8.56px] left-[3.56px] z-10 size-[2.883px]">
+        <img
+          src={figmaMetricFinderStar}
+          alt=""
+          className="absolute inset-0 size-full max-w-none"
+          draggable={false}
+        />
+      </div>
+    </div>
+  )
+}
+
+function SidebarMetricDivider() {
+  return (
+    <div className="relative flex min-h-0 min-w-0 items-center justify-center self-stretch">
+      <img
+        src={figmaMetricStatDivider}
+        alt=""
+        className="pointer-events-none block h-px w-full min-w-0 max-w-none"
+        draggable={false}
+      />
+    </div>
+  )
+}
+
+function SidebarMetricCell({ item }: { item: SidebarMetricItem }) {
+  return (
+    <button
+      type="button"
+      className="flex h-6 w-full min-w-0 cursor-pointer items-center justify-between gap-px border-0 bg-transparent px-0.5"
+    >
+      {item.variant === 'finderLayers' ? (
+        <SidebarMetricFinderIcon />
+      ) : (
+        <img
+          src={item.src}
+          alt=""
+          className="size-4 shrink-0 object-contain"
+          draggable={false}
+        />
+      )}
+      <span className="shrink-0 text-xs font-normal tabular-nums leading-4 text-zinc-500">
+        {item.value}
+      </span>
+    </button>
+  )
+}
+
+/** Finder.svg → drone.svg → Contact to 2.svg → Contact to 1.svg */
+const AGENT_SERVICE_CONFIG_AVATARS = [
+  avatarAgentFinder,
+  avatarAgentDrone,
+  avatarAgentContact2,
+  avatarAgentContact1,
 ] as const
 
 function SidebarStorageFooter() {
@@ -165,29 +256,30 @@ function DashboardFilterSidebar() {
       <div className="flex flex-col gap-1 border-b-[0.5px] border-zinc-200 pb-2">
         <div className="flex items-center justify-between gap-2 overflow-hidden rounded-sm">
           <div className="flex -space-x-2">
-            {[LayoutGrid, Cloud, Users, User].map((Icon, i) => (
+            {AGENT_SERVICE_CONFIG_AVATARS.map((src, i) => (
               <div
                 key={i}
-                className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-white bg-zinc-100"
+                className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-zinc-100"
               >
-                <Icon className="size-4 text-zinc-600" />
+                <img
+                  src={src}
+                  alt=""
+                  className="size-4 object-contain"
+                  draggable={false}
+                />
               </div>
             ))}
           </div>
           <p className="shrink-0 px-2 py-2 text-sm font-normal leading-5 text-zinc-900">智能体服务配置</p>
         </div>
-        <div className="flex h-6 w-full items-stretch px-2.5">
-          {SIDEBAR_METRIC_ICONS.map(({ Icon, value }, i) => (
-            <Fragment key={`${value}-${i}`}>
-              {i > 0 ? (
-                <span className="w-px shrink-0 self-stretch bg-zinc-200" aria-hidden />
-              ) : null}
-              <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5 px-0.5">
-                <Icon className="size-4 shrink-0 text-zinc-500" aria-hidden />
-                <span className="text-xs font-normal tabular-nums leading-4 text-zinc-500">{value}</span>
-              </div>
-            </Fragment>
-          ))}
+        {/** 稿宽 9×32px 会超出 280 侧栏内容区；用 9 列等分 grid 适配，避免横向裁切 */}
+        <div className="grid h-6 w-full min-w-0 grid-cols-9 gap-0">
+          {SIDEBAR_METRIC_ITEMS.flatMap((item, i) => [
+            ...(i > 0
+              ? [<SidebarMetricDivider key={`sidebar-metric-divider-${i}`} />]
+              : []),
+            <SidebarMetricCell key={`sidebar-metric-cell-${i}`} item={item} />,
+          ])}
         </div>
         <FilterStatRow left="服务端" right="192.168.1.x" />
         <FilterStatRow left="客户端" right="1,599" rightClassName="text-blue-500" />
@@ -196,7 +288,8 @@ function DashboardFilterSidebar() {
 
       <ServerSection />
 
-      <SidebarFilterSection title="终端管理" icon={Monitor}>
+      {/** Figma 2281:12368 — Icon monitor-smartphone（同稿 imgVector4） */}
+      <SidebarFilterSection title="终端管理" iconSrc={figmaMetricMonitorSmartphone}>
         <FilterStatRow left="嵌入端（网页）" right="100" />
         <SidebarDottedRule />
         <FilterStatRow left="桌面端" right="100" />
@@ -204,7 +297,8 @@ function DashboardFilterSidebar() {
         <FilterStatRow left="移动端" right="100" />
       </SidebarFilterSection>
 
-      <SidebarFilterSection title="模型网关" icon={FileText}>
+      {/** Figma 2281:12395 — Icon file-box（同稿 imgVector5） */}
+      <SidebarFilterSection title="模型网关" iconSrc={figmaMetricFileBox}>
         <FilterStatRow left="第三方API" right="100" />
         <SidebarDottedRule />
         <FilterStatRow left="中台提供" right="100" />
@@ -212,9 +306,10 @@ function DashboardFilterSidebar() {
         <FilterStatRow left="内部站点" right="2" />
       </SidebarFilterSection>
 
+      {/** Figma 2305:14224 — Icon cloud-cog */}
       <SidebarFilterSection
         title="企业云盘"
-        icon={Cloud}
+        iconSrc={figmaSidebarEnterpriseCloud}
         right={<span className="text-sm font-normal leading-5 text-emerald-500">20%</span>}
       >
         <FilterStatRow left="图片(张)" right="100" />
@@ -224,9 +319,10 @@ function DashboardFilterSidebar() {
         <SidebarStorageFooter />
       </SidebarFilterSection>
 
+      {/** Figma 2322:14294 — Icon spline-pointer */}
       <SidebarFilterSection
         title="向量数据"
-        icon={Database}
+        iconSrc={figmaSidebarVectorData}
         right={<span className="text-sm font-normal leading-5 text-emerald-500">20%</span>}
       >
         <FilterStatRow left="图片(张)" right="100" />

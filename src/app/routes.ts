@@ -1,9 +1,10 @@
-import { createHashRouter } from 'react-router'
+import { createElement } from 'react'
+import { createHashRouter, Navigate } from 'react-router'
 import { MainLayout } from '@/app/layouts/MainLayout'
 import { ProtectedRoute } from '@/app/layouts/ProtectedRoute'
 import { Login } from '@/app/pages/login'
 import { DashboardPage } from '@/app/pages/dashboard'
-import { TenantsPage } from '@/app/pages/tenants'
+import { AgentBuilderPage } from '@/app/pages/agent-builder'
 import { UsersPage } from '@/app/pages/users'
 import { SettingsPage } from '@/app/pages/settings'
 import { EfficiencyEvaluationPage } from '@/app/pages/efficiency-evaluation'
@@ -33,7 +34,11 @@ export const router = createHashRouter([
         Component: MainLayout,
         children: [
           { index: true, Component: DashboardPage },
-          { path: 'tenants', Component: TenantsPage },
+          { path: 'agent-builder', Component: AgentBuilderPage },
+          {
+            path: 'tenants',
+            Component: () => createElement(Navigate, { to: '/agent-builder', replace: true }),
+          },
           { path: 'users', Component: UsersPage },
           { path: 'efficiency-evaluation', Component: EfficiencyEvaluationPage },
           { path: 'permission-groups', Component: PermissionGroupsPage },

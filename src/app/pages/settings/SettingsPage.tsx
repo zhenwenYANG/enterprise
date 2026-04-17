@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, CloudCog, Fingerprint, Rocket, Search, Terminal } from 'lucide-react'
+import { ChevronDown, CloudCog, Fingerprint, Search, Telescope, Terminal } from 'lucide-react'
 import { Button } from '@/app/components/ui/button'
 import { Checkbox } from '@/app/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/app/components/ui/collapsible'
@@ -8,8 +8,9 @@ import { Switch } from '@/app/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/app/components/ui/tabs'
 import { cn } from '@/app/components/ui/utils'
 import { SettingsAgentDocPanel } from './SettingsAgentDocPanel'
+import { SettingsUnifiedIdentityPage } from './SettingsUnifiedIdentityPage'
 
-export type SettingsMainView = 'default' | 'agent-yunpan' | 'agent-file-index'
+export type SettingsMainView = 'default' | 'agent-yunpan' | 'agent-file-index' | 'unified-identity'
 type UpdateCell =
   | { kind: 'text'; value: string }
   | { kind: 'link'; label: string }
@@ -101,6 +102,7 @@ function SettingsFilterSidebar({
   const [openPanel, setOpenPanel] = useState(false)
 
   const installActive = mainView === 'default'
+  const identityActive = mainView === 'unified-identity'
 
   return (
     <aside className="flex h-full min-h-0 w-[280px] shrink-0 flex-col overflow-hidden border-r border-zinc-200 bg-white p-2.5">
@@ -121,7 +123,7 @@ function SettingsFilterSidebar({
             className="h-9 w-full justify-start gap-2 rounded-lg bg-zinc-50 px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
             onClick={() => onMainView('default')}
           >
-            <Rocket className="h-4 w-4 shrink-0 text-zinc-600" />
+            <Telescope className="h-4 w-4 shrink-0 text-zinc-700" aria-hidden />
             产品概览
           </Button>
         </div>
@@ -141,8 +143,8 @@ function SettingsFilterSidebar({
                 className={cn(
                   'flex w-full items-center gap-[5px] rounded px-2.5 py-0.5 text-left text-xs leading-4 transition-colors',
                   mainView === 'agent-yunpan'
-                    ? 'bg-zinc-300 font-normal text-zinc-900'
-                    : 'bg-zinc-200 font-normal text-zinc-800 hover:bg-zinc-200/90',
+                    ? 'bg-zinc-300 font-normal text-zinc-900 shadow-sm'
+                    : 'bg-zinc-200 font-normal text-zinc-800 shadow-none hover:bg-zinc-200/90',
                 )}
               >
                 <CloudCog className="h-4 w-4 shrink-0 text-zinc-700" aria-hidden />
@@ -154,8 +156,8 @@ function SettingsFilterSidebar({
                 className={cn(
                   'flex w-full items-center gap-[5px] rounded px-2.5 py-0.5 text-left text-xs leading-4 transition-colors',
                   mainView === 'agent-file-index'
-                    ? 'bg-zinc-300 font-normal text-zinc-900'
-                    : 'bg-zinc-200 font-normal text-zinc-800 hover:bg-zinc-200/90',
+                    ? 'bg-zinc-300 font-normal text-zinc-900 shadow-sm'
+                    : 'bg-zinc-200 font-normal text-zinc-800 shadow-none hover:bg-zinc-200/90',
                 )}
               >
                 <CloudCog className="h-4 w-4 shrink-0 text-zinc-700" aria-hidden />
@@ -187,9 +189,14 @@ function SettingsFilterSidebar({
             <Button
               type="button"
               variant="ghost"
-              className="h-9 w-full justify-start gap-2 rounded-lg px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+              aria-current={identityActive ? 'page' : undefined}
+              onClick={() => onMainView('unified-identity')}
+              className={cn(
+                'h-9 w-full justify-start gap-2 rounded-lg px-4 text-sm font-medium text-zinc-900',
+                identityActive ? 'bg-zinc-300 hover:bg-zinc-300' : 'hover:bg-zinc-50',
+              )}
             >
-              <Fingerprint className="h-4 w-4 shrink-0 text-zinc-600" />
+              <Fingerprint className={cn('h-4 w-4 shrink-0', identityActive ? 'text-zinc-900' : 'text-zinc-600')} />
               统一身份
             </Button>
           </div>
@@ -350,6 +357,8 @@ export function SettingsPage() {
             通知设置（占位）
           </TabsContent>
         </Tabs>
+        ) : mainView === 'unified-identity' ? (
+          <SettingsUnifiedIdentityPage />
         ) : (
           <SettingsAgentDocPanel variant={mainView === 'agent-yunpan' ? 'yunpan' : 'file-index'} />
         )}

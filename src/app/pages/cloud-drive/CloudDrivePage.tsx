@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -87,6 +87,45 @@ function findPathById(nodes: FolderDef[], id: string, trail: string[] = []): str
   return null
 }
 
+/** 从根到目标文件夹路径上的父级 id（不含目标自身），用于自动展开 */
+function getAncestorFolderIds(nodes: FolderDef[], targetId: string, trail: string[] = []): string[] | null {
+  for (const n of nodes) {
+    if (n.id === targetId) return trail
+    if (n.children?.length) {
+      const hit = getAncestorFolderIds(n.children, targetId, [...trail, n.id])
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+/** 按名称筛选目录树，保留命中节点及其祖先链上的分支 */
+function filterFolderTree(nodes: FolderDef[], q: string): FolderDef[] {
+  const qn = q.trim().toLowerCase()
+  if (!qn) return nodes
+  const out: FolderDef[] = []
+  for (const n of nodes) {
+    const nameMatch = n.name.toLowerCase().includes(qn)
+    const childList = n.children?.length ? filterFolderTree(n.children, q) : undefined
+    if (nameMatch) {
+      out.push(n)
+    } else if (childList?.length) {
+      out.push({ ...n, children: childList })
+    }
+  }
+  return out
+}
+
+function collectFolderIdsWithChildren(nodes: FolderDef[]): string[] {
+  const ids: string[] = []
+  for (const n of nodes) {
+    if (n.children?.length) {
+      ids.push(n.id, ...collectFolderIdsWithChildren(n.children))
+    }
+  }
+  return ids
+}
+
 function TreeRows({
   nodes,
   depth,
@@ -103,22 +142,23 @@ function TreeRows({
   onSelect: (id: string) => void
 }) {
   return (
-    <ul className={cn('space-y-0.5', depth > 0 && 'mt-0.5')}>
+    <ul
+      role={depth === 0 ? 'tree' : 'group'}
+      className={cn('space-y-0.5', depth > 0 && 'mt-0.5 border-l border-zinc-100 pl-1.5')}
+    >
       {nodes.map(node => {
         const hasChildren = Boolean(node.children?.length)
-        const open = expanded[node.id] ?? false
+        const open = Boolean(hasChildren && (expanded[node.id] ?? false))
         return (
-          <li key={node.id}>
+          <li key={node.id} role="treeitem" aria-expanded={hasChildren ? open : undefined}>
             <div
               className={cn(
-                'flex items-center rounded-md text-sm',
-                selectedId === node.id ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-600 hover:bg-zinc-50',
+                'flex min-w-0 items-center rounded-md text-sm',
+                selectedId === node.id ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-50',
               )}
+              style={{ paddingLeft: `${depth * 12}px` }}
             >
-              <div
-                className="flex h-8 w-6 shrink-0 items-center justify-center"
-                style={{ paddingLeft: depth * 12 }}
-              >
+              <div className="flex h-8 w-6 shrink-0 items-center justify-center">
                 {hasChildren ? (
                   <button
                     type="button"
@@ -128,22 +168,23 @@ function TreeRows({
                       onToggle(node.id)
                     }}
                     aria-expanded={open}
+                    aria-label={open ? '折叠' : '展开'}
                   >
                     {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                   </button>
                 ) : (
-                  <span className="inline-block w-6" />
+                  <span className="inline-block w-6" aria-hidden />
                 )}
               </div>
               <button
                 type="button"
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left',
-                  selectedId === node.id && 'font-medium',
+                  'flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-0 pr-2 text-left text-sm font-normal leading-5',
+                  selectedId === node.id && 'font-medium text-zinc-900',
                 )}
                 onClick={() => onSelect(node.id)}
               >
-                <Folder className="h-4 w-4 shrink-0 text-zinc-400" />
+                <Folder className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
                 <span className="truncate">{node.name}</span>
               </button>
             </div>
@@ -174,6 +215,35 @@ export function CloudDrivePage() {
   const [future, setFuture] = useState<string[]>([])
   const [favorite, setFavorite] = useState(false)
   const [search, setSearch] = useState('')
+  const [sidebarFolderQuery, setSidebarFolderQuery] = useState('')
+
+  const filteredFolderTree = useMemo(
+    () => filterFolderTree(FOLDER_TREE, sidebarFolderQuery),
+    [sidebarFolderQuery],
+  )
+
+  useEffect(() => {
+    const ancestors = getAncestorFolderIds(FOLDER_TREE, selectedId)
+    if (!ancestors?.length) return
+    setExpanded(prev => {
+      const next = { ...prev }
+      for (const id of ancestors) next[id] = true
+      return next
+    })
+  }, [selectedId])
+
+  /** 侧栏搜索时展开筛选结果中所有含子节点的目录，便于一眼看到匹配路径 */
+  useEffect(() => {
+    const q = sidebarFolderQuery.trim()
+    if (!q) return
+    const ids = collectFolderIdsWithChildren(filteredFolderTree)
+    if (!ids.length) return
+    setExpanded(prev => {
+      const next = { ...prev }
+      for (const id of ids) next[id] = true
+      return next
+    })
+  }, [sidebarFolderQuery, filteredFolderTree])
 
   const pathLabel = useMemo(() => {
     const p = findPathById(FOLDER_TREE, selectedId)
@@ -228,24 +298,43 @@ export function CloudDrivePage() {
   return (
     <div className="flex h-[calc(100vh-3.5rem)] min-h-0 w-full bg-white">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-zinc-200 bg-white">
-        <div className="flex items-center gap-2 border-b border-zinc-200 px-3 py-2.5">
-          <HardDrive className="h-4 w-4 shrink-0 text-zinc-500" />
-          <span className="truncate text-sm font-medium text-zinc-900">{ROOT_LABEL}</span>
+        <div className="border-b border-zinc-200 p-2.5">
+          <div className="flex items-center gap-2">
+            <HardDrive className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium text-zinc-900">企业云盘</div>
+              <div className="truncate text-xs leading-4 text-zinc-500">{ROOT_LABEL}</div>
+            </div>
+          </div>
+          <div className="relative mt-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Input
+              value={sidebarFolderQuery}
+              onChange={e => setSidebarFolderQuery(e.target.value)}
+              placeholder="搜索文件夹"
+              className="h-9 border-zinc-200 pl-9 text-sm placeholder:text-zinc-400"
+              aria-label="搜索文件夹"
+            />
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
-          <TreeRows
-            nodes={FOLDER_TREE}
-            depth={0}
-            expanded={expanded}
-            onToggle={id =>
-              setExpanded(e => ({
-                ...e,
-                [id]: !(e[id] ?? false),
-              }))
-            }
-            selectedId={selectedId}
-            onSelect={goToFolder}
-          />
+          {filteredFolderTree.length === 0 ? (
+            <div className="px-2 py-6 text-center text-sm text-zinc-500">无匹配文件夹</div>
+          ) : (
+            <TreeRows
+              nodes={filteredFolderTree}
+              depth={0}
+              expanded={expanded}
+              onToggle={id =>
+                setExpanded(e => ({
+                  ...e,
+                  [id]: !(e[id] ?? false),
+                }))
+              }
+              selectedId={selectedId}
+              onSelect={goToFolder}
+            />
+          )}
         </div>
       </aside>
 

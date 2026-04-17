@@ -408,14 +408,14 @@ function ModelGatewayFilterSidebar({
       <div className="space-y-2 px-3 py-2">
         <button
           type="button"
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
           onClick={() => toast.info('添加模型功能即将上线')}
         >
           添加模型
         </button>
         <button
           type="button"
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
           onClick={() => {
             setSectionOpen({
               provider: true,
@@ -432,7 +432,7 @@ function ModelGatewayFilterSidebar({
         </button>
         <button
           type="button"
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
           onClick={onOpenColumns}
         >
           自定义列
@@ -505,7 +505,7 @@ export function ModelGatewayPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] min-h-0 w-full bg-white">
+    <div className="flex h-full min-h-0 w-full min-w-0 bg-white">
       <ModelGatewayFilterSidebar
         search={search}
         onSearchChange={setSearch}
@@ -555,25 +555,29 @@ export function ModelGatewayPage() {
       </Sheet>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
-        <div className="min-h-0 flex-1 overflow-auto">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1742px] border-collapse text-left">
+        {/* 单一滚动容器：横纵同一区域，避免嵌套 overflow 裁切最后一列 */}
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto pr-2">
+          <table className="w-max min-w-full border-collapse text-left [word-break:break-word]">
               <thead>
                 <tr className="border-b border-zinc-200">
                   <th className="sticky top-0 z-10 w-8 min-w-[32px] bg-zinc-50 px-2 py-3">
                     <Checkbox aria-label="全选" />
                   </th>
-                  {visibleKeys.map(key => (
-                    <th
-                      key={key}
-                      className={cn(
-                        'sticky top-0 z-10 bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900',
-                        key === 'modelId' ? 'w-[240px]' : 'w-[210px]',
-                      )}
-                    >
-                      {COLUMN_LABELS[key]}
-                    </th>
-                  ))}
+                  {visibleKeys.map((key, colIdx) => {
+                    const isLastCol = colIdx === visibleKeys.length - 1
+                    return (
+                      <th
+                        key={key}
+                        className={cn(
+                          'sticky top-0 z-10 bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900',
+                          key === 'modelId' ? 'min-w-[240px]' : 'min-w-[12rem]',
+                          isLastCol && 'pe-5',
+                        )}
+                      >
+                        {COLUMN_LABELS[key]}
+                      </th>
+                    )
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -583,7 +587,7 @@ export function ModelGatewayPage() {
                       <tr className="bg-zinc-50">
                         <td
                           colSpan={colSpanGroup}
-                          className="px-4 py-2 text-sm font-medium text-zinc-800"
+                          className="break-words px-4 py-2 text-sm font-medium text-zinc-800"
                         >
                           服务商：{group.provider}
                         </td>
@@ -591,15 +595,21 @@ export function ModelGatewayPage() {
                     ) : null}
                     {group.rows.map(row => (
                       <tr key={row.modelId} className="bg-white hover:bg-zinc-50">
-                        <td className="h-[38px] px-2 py-2 align-middle">
+                        <td className="min-h-[38px] w-8 min-w-[32px] px-2 py-3 align-top">
                           <Checkbox aria-label={`选择 ${row.modelName}`} />
                         </td>
-                        {visibleKeys.map(col => {
+                        {visibleKeys.map((col, colIdx) => {
+                          const isLastCol = colIdx === visibleKeys.length - 1
+                          const cellPad = cn('px-4 py-3 align-top', isLastCol && 'pe-5')
+                          const cellText = cn(
+                            cellPad,
+                            'text-sm font-normal leading-5 text-zinc-500 [overflow-wrap:anywhere]',
+                          )
                           if (col === 'modelId') {
                             return (
                               <td
                                 key={col}
-                                className="h-[38px] max-w-[240px] px-4 py-3 align-middle font-mono text-sm font-normal leading-5 text-zinc-500"
+                                className={cn(cellText, 'min-w-[240px] break-all font-mono')}
                               >
                                 {row.modelId}
                               </td>
@@ -607,30 +617,21 @@ export function ModelGatewayPage() {
                           }
                           if (col === 'modelName') {
                             return (
-                              <td
-                                key={col}
-                                className="h-[38px] max-w-[210px] truncate px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                              >
+                              <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                                 {row.modelName}
                               </td>
                             )
                           }
                           if (col === 'taskType') {
                             return (
-                              <td
-                                key={col}
-                                className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                              >
+                              <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                                 {row.taskType}
                               </td>
                             )
                           }
                           if (col === 'paramScale') {
                             return (
-                              <td
-                                key={col}
-                                className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                              >
+                              <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                                 {row.paramScale}
                               </td>
                             )
@@ -639,14 +640,17 @@ export function ModelGatewayPage() {
                             return (
                               <td
                                 key={col}
-                                className="h-[38px] w-[210px] max-w-[210px] px-2 py-2 align-middle"
+                                className={cn(
+                                  'min-h-[38px] min-w-[12rem] px-2 py-3 align-top',
+                                  isLastCol && 'pe-5',
+                                )}
                               >
-                                <div className="flex min-h-[24px] flex-wrap items-center gap-2">
+                                <div className="flex min-w-0 flex-wrap items-start gap-2">
                                   {row.modelFunctions.map(tag => (
                                     <Badge
                                       key={tag}
                                       variant="outline"
-                                      className="rounded border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-normal text-zinc-600"
+                                      className="max-w-full shrink whitespace-normal break-words border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-normal leading-snug text-zinc-600 [overflow-wrap:anywhere] overflow-visible"
                                     >
                                       {tag}
                                     </Badge>
@@ -657,29 +661,20 @@ export function ModelGatewayPage() {
                           }
                           if (col === 'baseModel') {
                             return (
-                              <td
-                                key={col}
-                                className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                              >
+                              <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                                 {row.baseModel}
                               </td>
                             )
                           }
                           if (col === 'provider') {
                             return (
-                              <td
-                                key={col}
-                                className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                              >
+                              <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                                 {row.provider}
                               </td>
                             )
                           }
                           return (
-                            <td
-                              key={col}
-                              className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500"
-                            >
+                            <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
                               {row.contentElement}
                             </td>
                           )
@@ -691,7 +686,6 @@ export function ModelGatewayPage() {
               </tbody>
             </table>
           </div>
-        </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-zinc-200 bg-white p-3 sm:gap-3">
           <div className="flex flex-wrap items-center gap-0">

@@ -1,10 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronDown, Search, Table2, Target } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/app/components/ui/button'
 import { Checkbox } from '@/app/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/app/components/ui/collapsible'
 import { Input } from '@/app/components/ui/input'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/app/components/ui/sheet'
 import { cn } from '@/app/components/ui/utils'
+import {
+  countVisibleColumns,
+  createDefaultColumnVisibility,
+  DATASET_TABLE_COLUMNS,
+  datasetTableMinWidthPx,
+  type DatasetTableColumnKey,
+} from './efficiencyEvaluationTableColumns'
 import { MOCK_ROWS, type EfficiencyEvaluationRow as Row } from './efficiencyEvaluationMock'
 
 type FilterTab = 'dataset' | 'strategy'
@@ -87,6 +104,7 @@ function EvaluationFilterSidebar({
   strategyOpen,
   onStrategyOpenChange,
   onClearFilters,
+  onOpenColumnSettings,
 }: {
   tab: FilterTab
   onTabChange: (t: FilterTab) => void
@@ -101,6 +119,7 @@ function EvaluationFilterSidebar({
   strategyOpen: boolean
   onStrategyOpenChange: (o: boolean) => void
   onClearFilters: () => void
+  onOpenColumnSettings: () => void
 }) {
   const searchPlaceholder = tab === 'dataset' ? '搜索评估数集…' : '搜索评估策略…'
 
@@ -185,17 +204,24 @@ function EvaluationFilterSidebar({
       </Collapsible>
 
       <div className="space-y-2 px-3 py-2">
-        <button type="button" className="block w-full text-left text-sm text-zinc-900 hover:underline">
+        <button
+          type="button"
+          className="block w-full rounded-md px-1 py-1 text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
+        >
           创建评估
         </button>
         <button
           type="button"
           onClick={onClearFilters}
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-md px-1 py-1 text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
         >
           清空条件
         </button>
-        <button type="button" className="block w-full text-left text-sm text-zinc-900 hover:underline">
+        <button
+          type="button"
+          onClick={onOpenColumnSettings}
+          className="block w-full rounded-md px-1 py-1 text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
+        >
           自定义列
         </button>
       </div>
@@ -219,9 +245,28 @@ export function EfficiencyEvaluationPage() {
   const [strategySelected, setStrategySelected] = useState<Set<string>>(() => new Set())
   const [statusGroupOpen, setStatusGroupOpen] = useState(true)
   const [strategyGroupOpen, setStrategyGroupOpen] = useState(true)
+  const [columnVisibility, setColumnVisibility] = useState(createDefaultColumnVisibility)
+  const [columnSheetOpen, setColumnSheetOpen] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 10
   const navigate = useNavigate()
+
+  const tableMinWidth = useMemo(() => datasetTableMinWidthPx(columnVisibility), [columnVisibility])
+
+  const setColumnVisible = (key: DatasetTableColumnKey, checked: boolean) => {
+    setColumnVisibility(prev => {
+      const next = { ...prev, [key]: checked }
+      if (!checked && countVisibleColumns(next) === 0) {
+        toast.message('至少保留一列')
+        return prev
+      }
+      return next
+    })
+  }
+
+  const resetColumnVisibility = () => {
+    setColumnVisibility(createDefaultColumnVisibility())
+  }
 
   const toggleStatus = (id: string) => {
     setStatusSelected(prev => {
@@ -279,38 +324,97 @@ export function EfficiencyEvaluationPage() {
         strategyOpen={strategyGroupOpen}
         onStrategyOpenChange={setStrategyGroupOpen}
         onClearFilters={clearFilters}
+        onOpenColumnSettings={() => setColumnSheetOpen(true)}
       />
+
+      <Sheet open={columnSheetOpen} onOpenChange={setColumnSheetOpen}>
+        <SheetContent
+          side="right"
+          className="w-full border-l border-zinc-200 bg-white p-0 shadow-none sm:max-w-md"
+        >
+          <SheetHeader className="border-b border-zinc-200 pr-12">
+            <SheetTitle className="text-base font-semibold text-zinc-900">自定义列</SheetTitle>
+            <p className="text-sm text-zinc-500">选择在表格中显示的列，至少保留一列。</p>
+          </SheetHeader>
+          <div className="flex max-h-[min(480px,70vh)] flex-col gap-1 overflow-y-auto px-6 py-5">
+            {DATASET_TABLE_COLUMNS.map(({ key, label }) => (
+              <label
+                key={key}
+                className="flex h-9 cursor-pointer items-center gap-3 rounded-lg px-1 hover:bg-zinc-50"
+              >
+                <Checkbox
+                  checked={columnVisibility[key]}
+                  onCheckedChange={v => setColumnVisible(key, v === true)}
+                />
+                <span className="text-sm font-normal leading-5 text-zinc-700">{label}</span>
+              </label>
+            ))}
+          </div>
+          <SheetFooter className="border-t border-zinc-200 bg-white sm:flex-row sm:justify-end sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="border-zinc-200"
+              onClick={() => resetColumnVisibility()}
+            >
+              重置
+            </Button>
+            <SheetClose asChild>
+              <Button type="button" className="bg-zinc-900 text-white hover:bg-zinc-800">
+                完成
+              </Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
         <div className="min-h-0 flex-1 overflow-auto">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] border-collapse text-left">
+            <table
+              className="w-full border-collapse text-left"
+              style={{ minWidth: tableMinWidth }}
+            >
               <thead>
                 <tr className="border-b border-zinc-200">
                   <th className="sticky top-0 z-10 w-10 bg-zinc-50 px-2 py-3">
                     <Checkbox aria-label="全选" />
                   </th>
-                  <th className="sticky top-0 z-10 w-[240px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    数集ID
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    数集名称
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    评估策略
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[280px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    数集描述
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    所有者
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    创建时间
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    状态
-                  </th>
+                  {columnVisibility.id ? (
+                    <th className="sticky top-0 z-10 w-[240px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      数集ID
+                    </th>
+                  ) : null}
+                  {columnVisibility.name ? (
+                    <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      数集名称
+                    </th>
+                  ) : null}
+                  {columnVisibility.strategy ? (
+                    <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      评估策略
+                    </th>
+                  ) : null}
+                  {columnVisibility.desc ? (
+                    <th className="sticky top-0 z-10 min-w-[280px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      数集描述
+                    </th>
+                  ) : null}
+                  {columnVisibility.owner ? (
+                    <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      所有者
+                    </th>
+                  ) : null}
+                  {columnVisibility.created ? (
+                    <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      创建时间
+                    </th>
+                  ) : null}
+                  {columnVisibility.status ? (
+                    <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
+                      状态
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -323,30 +427,44 @@ export function EfficiencyEvaluationPage() {
                     <td className="h-[38px] px-2 py-2 align-middle" onClick={e => e.stopPropagation()}>
                       <Checkbox aria-label={`选择 ${row.id}`} />
                     </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.id}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.name}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.strategy}
-                    </td>
-                    <td className="h-[38px] max-w-[325px] truncate px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.desc}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle">
-                      <div className="flex items-center gap-2">
-                        <OwnerAvatar seed={row.owner} />
-                        <span className="text-sm font-normal leading-5 text-zinc-500">{row.owner}</span>
-                      </div>
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
-                      {row.created}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.status}
-                    </td>
+                    {columnVisibility.id ? (
+                      <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                        {row.id}
+                      </td>
+                    ) : null}
+                    {columnVisibility.name ? (
+                      <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                        {row.name}
+                      </td>
+                    ) : null}
+                    {columnVisibility.strategy ? (
+                      <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                        {row.strategy}
+                      </td>
+                    ) : null}
+                    {columnVisibility.desc ? (
+                      <td className="h-[38px] max-w-[325px] truncate px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                        {row.desc}
+                      </td>
+                    ) : null}
+                    {columnVisibility.owner ? (
+                      <td className="h-[38px] px-4 py-3 align-middle">
+                        <div className="flex items-center gap-2">
+                          <OwnerAvatar seed={row.owner} />
+                          <span className="text-sm font-normal leading-5 text-zinc-500">{row.owner}</span>
+                        </div>
+                      </td>
+                    ) : null}
+                    {columnVisibility.created ? (
+                      <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
+                        {row.created}
+                      </td>
+                    ) : null}
+                    {columnVisibility.status ? (
+                      <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                        {row.status}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

@@ -1,11 +1,27 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ChevronDown, ChevronsUpDown, LayoutGrid, List, Search } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Search,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/app/components/ui/button'
 import { Checkbox } from '@/app/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/app/components/ui/collapsible'
 import { Input } from '@/app/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/app/components/ui/select'
 import {
   Sheet,
   SheetContent,
@@ -14,6 +30,7 @@ import {
   SheetTitle,
 } from '@/app/components/ui/sheet'
 import { Switch } from '@/app/components/ui/switch'
+import { Badge } from '@/app/components/ui/badge'
 import { cn } from '@/app/components/ui/utils'
 import {
   APP_STATUS_OPTIONS,
@@ -54,6 +71,130 @@ const DEFAULT_VISIBLE: Record<ColumnKey, boolean> = {
   workspace: true,
   publishedAt: true,
   updatedAt: true,
+}
+
+/** Figma 2505:17728 所有者列：32×32 Avatar */
+function OwnerAvatarCell({ initials, title }: { initials: string; title: string }) {
+  return (
+    <div
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-medium text-zinc-700"
+      title={title}
+    >
+      {initials}
+    </div>
+  )
+}
+
+/** Figma 2505:17728 工作区列：Badge(max 136) + Avatar Stack */
+function WorkspaceCell({ label, members }: { label: string; members: readonly string[] }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <Badge
+        variant="secondary"
+        className="max-w-[136px] shrink-0 truncate border-zinc-200 bg-zinc-100 text-xs font-normal text-zinc-700"
+      >
+        {label}
+      </Badge>
+      <div className="flex shrink-0 -space-x-2">
+        {members.map((m, idx) => (
+          <div
+            key={`${m}-${idx}`}
+            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-zinc-200 text-xs font-medium text-zinc-700"
+            title={m}
+          >
+            {m}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function statusBadgeClass(status: AppStatus): string {
+  if (status === '启用') return 'border-green-200 bg-green-50 text-green-700'
+  if (status === '下线') return 'border-zinc-200 bg-zinc-50 text-zinc-500'
+  return 'border-blue-200 bg-blue-50 text-blue-700'
+}
+
+/** 卡片视图（Figma 网格卡片规范：border + rounded-lg + p-4，无阴影） */
+function EfficiencyPlazaAppCard({
+  row,
+  onOpen,
+}: {
+  row: Row
+  onOpen: () => void
+}) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
+      className="flex cursor-pointer flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
+    >
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-sm font-medium text-zinc-900">{row.appName}</h3>
+          <p className="mt-0.5 truncate font-mono text-xs text-zinc-400">{row.appId}</p>
+        </div>
+        <span
+          className={cn(
+            'shrink-0 rounded border px-2 py-0.5 text-xs font-medium',
+            statusBadgeClass(row.status),
+          )}
+        >
+          {row.status}
+        </span>
+      </div>
+      <p className="line-clamp-3 text-xs leading-5 text-zinc-500">{row.description}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <OwnerAvatarCell initials={row.ownerInitials} title={row.owner} />
+        <span className="min-w-0 truncate text-xs text-zinc-500">{row.owner}</span>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
+        <Badge
+          variant="secondary"
+          className="max-w-[140px] shrink-0 truncate border-zinc-200 bg-zinc-100 text-xs font-normal text-zinc-700"
+        >
+          {row.workspace}
+        </Badge>
+        <div className="flex shrink-0 -space-x-1.5">
+          {row.workspaceMembers.slice(0, 3).map((m, idx) => (
+            <div
+              key={`${m}-${idx}`}
+              className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-zinc-200 text-[10px] font-medium text-zinc-700"
+              title={m}
+            >
+              {m}
+            </div>
+          ))}
+        </div>
+        <span className="ml-auto shrink-0 text-xs tabular-nums text-zinc-400">{row.updatedAt}</span>
+      </div>
+    </div>
+  )
+}
+
+function buildPageList(current: number, totalPages: number): (number | 'ellipsis')[] {
+  if (totalPages <= 0) return [1]
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1)
+  }
+  const want = new Set<number>([1, 2, 3, totalPages, current, current - 1, current + 1])
+  const sorted = [...want].filter(p => p >= 1 && p <= totalPages).sort((a, b) => a - b)
+  const out: (number | 'ellipsis')[] = []
+  let prev = 0
+  for (const p of sorted) {
+    if (prev && p - prev > 1) out.push('ellipsis')
+    out.push(p)
+    prev = p
+  }
+  return out
 }
 
 function toggleSet<T>(prev: Set<T>, v: T): Set<T> {
@@ -313,21 +454,21 @@ function EfficiencyPlazaFilterSidebar({
         <button
           type="button"
           onClick={onOpenEnvConfig}
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg px-1 py-1 text-left text-sm text-zinc-900 hover:bg-zinc-50"
         >
           环境配置
         </button>
         <button
           type="button"
           onClick={handleClearConditions}
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg px-1 py-1 text-left text-sm text-zinc-900 hover:bg-zinc-50"
         >
           清空条件
         </button>
         <button
           type="button"
           onClick={onOpenColumns}
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
+          className="block w-full rounded-lg px-1 py-1 text-left text-sm text-zinc-900 hover:bg-zinc-50"
         >
           自定义列
         </button>
@@ -351,8 +492,8 @@ export function EfficiencyPlazaPage() {
   const [envConfigOpen, setEnvConfigOpen] = useState(false)
   const [envCloudDriveUrl, setEnvCloudDriveUrl] = useState('')
   const [envSandboxRun, setEnvSandboxRun] = useState(true)
+  const [pageSize, setPageSize] = useState(10)
 
-  const pageSize = 10
   const rows = useMemo(() => EFFICIENCY_PLAZA_MOCK_ROWS, [])
 
   const ownerCounts = useMemo(() => {
@@ -418,6 +559,8 @@ export function EfficiencyPlazaPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const safePage = Math.min(page, totalPages)
   const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
+
+  const pageItems = useMemo(() => buildPageList(safePage, totalPages), [safePage, totalPages])
 
   useEffect(() => {
     setPage(p => Math.min(p, totalPages))
@@ -581,24 +724,46 @@ export function EfficiencyPlazaPage() {
       </Sheet>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
-        {view === 'card' ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">卡片视图（占位）</div>
-        ) : (
-          <>
+        <>
+          {view === 'card' ? (
+            <div className="min-h-0 flex-1 overflow-auto">
+              {pageRows.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-sm text-zinc-500">
+                  暂无数据
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {pageRows.map(row => (
+                    <EfficiencyPlazaAppCard
+                      key={row.appId}
+                      row={row}
+                      onOpen={() => {
+                        void navigate(`/efficiency-plaza/app/${encodeURIComponent(row.appId)}`)
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
             <div className="min-h-0 flex-1 overflow-auto">
               <div className="overflow-x-auto">
+                {/*
+                  Figma 2505:17728 table：外边距 10px 由外层 p-2.5 承担；
+                  列宽 32 + 240 + 210 + 238 + 210×4 = 1560px，行高 38px。
+                */}
                 <table className="w-full min-w-[1560px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-zinc-200">
-                      <th className="sticky top-0 z-10 w-10 bg-zinc-50 px-2 py-3">
+                      <th className="sticky top-0 z-10 h-[38px] w-8 bg-zinc-50 px-2 align-middle">
                         <Checkbox aria-label="全选" />
                       </th>
                       {visibleKeys.map(col => (
                         <th
                           key={col}
                           className={cn(
-                            'sticky top-0 z-10 bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900',
-                            col === 'appId' ? 'w-[240px]' : col === 'description' ? 'min-w-[238px]' : 'w-[210px]',
+                            'sticky top-0 z-10 h-[38px] bg-zinc-50 px-4 align-middle text-base font-medium leading-6 text-zinc-900',
+                            col === 'appId' ? 'w-[240px]' : col === 'description' ? 'min-w-[238px] max-w-[238px]' : 'w-[210px]',
                           )}
                         >
                           {COLUMN_LABELS[col]}
@@ -615,43 +780,46 @@ export function EfficiencyPlazaPage() {
                           void navigate(`/efficiency-plaza/app/${encodeURIComponent(row.appId)}`)
                         }}
                       >
-                        <td className="h-[38px] px-2 py-2 align-middle" onClick={e => e.stopPropagation()}>
+                        <td
+                          className="h-[38px] w-8 px-2 align-middle"
+                          onClick={e => e.stopPropagation()}
+                        >
                           <Checkbox aria-label={`选择 ${row.appName}`} />
                         </td>
                         {visibleKeys.map(col => (
                           <Fragment key={col}>
                             {col === 'appId' && (
-                              <td className="h-[38px] px-4 py-3 align-middle font-mono text-sm font-normal leading-5 text-zinc-500">
+                              <td className="h-[38px] w-[240px] px-4 align-middle font-mono text-sm font-normal leading-5 text-zinc-500">
                                 {row.appId}
                               </td>
                             )}
                             {col === 'appName' && (
-                              <td className="h-[38px] max-w-[210px] truncate px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                              <td className="h-[38px] max-w-[210px] truncate px-4 align-middle text-sm font-normal leading-5 text-zinc-500">
                                 {row.appName}
                               </td>
                             )}
                             {col === 'description' && (
-                              <td className="h-[38px] max-w-[280px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
+                              <td className="h-[38px] max-w-[238px] px-4 align-middle text-sm font-normal leading-5 text-zinc-500">
                                 <span className="line-clamp-2">{row.description}</span>
                               </td>
                             )}
                             {col === 'owner' && (
-                              <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                                {row.owner}
+                              <td className="h-[38px] w-[210px] px-2 align-middle">
+                                <OwnerAvatarCell initials={row.ownerInitials} title={row.owner} />
                               </td>
                             )}
                             {col === 'workspace' && (
-                              <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                                {row.workspace}
+                              <td className="h-[38px] w-[210px] px-2 align-middle">
+                                <WorkspaceCell label={row.workspace} members={row.workspaceMembers} />
                               </td>
                             )}
                             {col === 'publishedAt' && (
-                              <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
+                              <td className="h-[38px] w-[210px] px-4 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
                                 {row.publishedAt}
                               </td>
                             )}
                             {col === 'updatedAt' && (
-                              <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
+                              <td className="h-[38px] w-[210px] px-4 align-middle text-sm font-normal leading-5 text-zinc-500 tabular-nums">
                                 {row.updatedAt}
                               </td>
                             )}
@@ -663,32 +831,95 @@ export function EfficiencyPlazaPage() {
                 </table>
               </div>
             </div>
+          )}
 
-            <div className="flex shrink-0 flex-col gap-2 border-t border-zinc-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-zinc-500">
-                共 {total} 条，第 {safePage} / {totalPages} 页
-              </p>
-              <div className="flex items-center gap-1">
+          <div className="flex min-h-[36px] shrink-0 flex-wrap items-center gap-2 border-t border-zinc-200 bg-white p-3 sm:justify-between sm:gap-3">
+            <p className="text-xs text-zinc-500">
+              共 {total} 条，第 {safePage} / {totalPages} 页
+            </p>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-0">
                 <button
                   type="button"
+                  aria-label="上一页"
                   disabled={safePage <= 1}
                   onClick={() => setPage(p => Math.max(1, p - 1))}
-                  className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
+                    'hover:bg-zinc-50 hover:text-zinc-900',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/60',
+                    'disabled:pointer-events-none disabled:opacity-50',
+                  )}
                 >
-                  上一页
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
+                  aria-label="下一页"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
+                    'hover:bg-zinc-50 hover:text-zinc-900',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/60',
+                    'disabled:pointer-events-none disabled:opacity-50',
+                  )}
                 >
-                  下一页
+                  <ChevronRight className="h-4 w-4" />
                 </button>
+                {pageItems.map((item, idx) =>
+                  item === 'ellipsis' ? (
+                    <span
+                      key={`e-${idx}`}
+                      className="inline-flex h-9 min-w-9 items-center justify-center text-zinc-500"
+                      aria-hidden
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setPage(item)}
+                      className={cn(
+                        'inline-flex min-h-9 min-w-[34px] items-center justify-center rounded-lg px-2 text-xs',
+                        item === safePage
+                          ? 'font-medium text-zinc-900'
+                          : 'text-zinc-600 hover:bg-zinc-50',
+                      )}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-zinc-500">每页</span>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={v => {
+                    setPageSize(Number(v))
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="h-8 w-[72px] shrink-0 rounded-lg border-zinc-200 bg-white px-2 text-xs text-zinc-700 shadow-none"
+                    aria-label="每页条数"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="30">30</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </>
       </div>
     </div>
   )

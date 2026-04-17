@@ -1,26 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import {
-  Brain,
-  Database,
-  LayoutDashboard,
-  Building2,
-  Users,
-  Target,
-  Shield,
-  Route,
-  CircuitBoard,
-  Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
-  User,
-  LogOut,
-  Network,
-  Server,
-  Sparkles,
-  FolderOpen,
-} from 'lucide-react'
+import { Settings, PanelLeftClose, PanelLeftOpen, User, LogOut } from 'lucide-react'
 import { cn } from '@/app/components/ui/utils'
+import { SidebarFigmaNavIcon, type SidebarFigmaSlot } from '@/app/layouts/sidebarFigmaIcons'
 import { APP_VERSION } from '@/app/config/version'
 import { useAuth } from '@/app/contexts/AuthContext'
 import {
@@ -34,22 +16,22 @@ import {
  * 主导航共 7 项（与路由一致）。侧栏按 Figma：**3 | 4 | 4 | 2** 共 13 格 + 分隔线
  * - 第 1 组 3：仪表盘、效率评估、权限分组
  * - 第 2 组 4：终端路由、模型网关、提效广场、企业云盘
- * - 第 3 组 4：租户、用户、服务、模型（快捷）
+ * - 第 3 组 4：用户、智能体构建、服务、模型（快捷）（第 9 项为智能体构建，图标 slot 9 不变）
  * - 第 4 组 2：网络、数据（快捷）
  */
-const PRIMARY_NAV = [
-  { path: '/', icon: LayoutDashboard, label: '仪表盘' },
-  { path: '/efficiency-evaluation', icon: Target, label: '效率评估' },
-  { path: '/permission-groups', icon: Shield, label: '权限分组' },
-  { path: '/terminal-routing', icon: Route, label: '终端路由' },
-  { path: '/model-gateway', icon: CircuitBoard, label: '模型网关' },
-  { path: '/efficiency-plaza', icon: Sparkles, label: '提效广场' },
-  { path: '/cloud-drive', icon: FolderOpen, label: '企业云盘' },
+const PRIMARY_NAV: readonly { path: string; label: string; slot: SidebarFigmaSlot }[] = [
+  { path: '/', label: '仪表盘', slot: 1 },
+  { path: '/efficiency-evaluation', label: '效率评估', slot: 2 },
+  { path: '/permission-groups', label: '权限分组', slot: 3 },
+  { path: '/terminal-routing', label: '终端路由', slot: 4 },
+  { path: '/model-gateway', label: '模型网关', slot: 5 },
+  { path: '/efficiency-plaza', label: '提效广场', slot: 6 },
+  { path: '/cloud-drive', label: '企业云盘', slot: 7 },
 ] as const
 
-const SECONDARY_NAV = [
-  { path: '/tenants', icon: Building2, label: '租户' },
-  { path: '/users', icon: Users, label: '用户' },
+const SECONDARY_NAV: readonly { path: string; label: string; slot: SidebarFigmaSlot }[] = [
+  { path: '/users', label: '用户', slot: 8 },
+  { path: '/agent-builder', label: '智能体构建', slot: 9 },
 ] as const
 
 const ALL_NAV_FOR_HEADER = [...PRIMARY_NAV, ...SECONDARY_NAV] as const
@@ -58,11 +40,11 @@ function SidebarIconSeparator() {
   return <div className="mx-auto h-px w-5 bg-zinc-200" aria-hidden />
 }
 
-const SIDEBAR_QUICK_ICONS = [
-  { icon: Server, label: '服务' },
-  { icon: Brain, label: '模型' },
-  { icon: Network, label: '网络' },
-  { icon: Database, label: '数据' },
+const SIDEBAR_QUICK_ICONS: readonly { label: string; slot: SidebarFigmaSlot }[] = [
+  { label: '服务', slot: 10 },
+  { label: '模型', slot: 11 },
+  { label: '网络', slot: 12 },
+  { label: '数据', slot: 13 },
 ] as const
 
 function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
@@ -93,7 +75,6 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
           item.path === '/'
             ? location.pathname === '/'
             : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
-        const Icon = item.icon
         return (
           <NavLink
             key={item.path}
@@ -101,7 +82,7 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
             className={navLinkClass(isActive)}
             title={item.label}
           >
-            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            <SidebarFigmaNavIcon slot={item.slot} active={isActive} />
             {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
           </NavLink>
         )
@@ -114,7 +95,6 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
           item.path === '/'
             ? location.pathname === '/'
             : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
-        const Icon = item.icon
         return (
           <NavLink
             key={item.path}
@@ -122,7 +102,7 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
             className={navLinkClass(isActive)}
             title={item.label}
           >
-            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            <SidebarFigmaNavIcon slot={item.slot} active={isActive} />
             {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
           </NavLink>
         )
@@ -133,7 +113,6 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
       {SECONDARY_NAV.map(item => {
         const isActive =
           location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
-        const Icon = item.icon
         return (
           <NavLink
             key={item.path}
@@ -141,23 +120,23 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
             className={navLinkClass(isActive)}
             title={item.label}
           >
-            <Icon className={cn('h-4 w-4 shrink-0', isActive && 'text-white')} />
+            <SidebarFigmaNavIcon slot={item.slot} active={isActive} />
             {!collapsed && <span className="text-sm whitespace-nowrap">{item.label}</span>}
           </NavLink>
         )
       })}
 
-      {SIDEBAR_QUICK_ICONS.slice(0, 2).map(({ icon: Icon, label }) => (
+      {SIDEBAR_QUICK_ICONS.slice(0, 2).map(({ label, slot }) => (
         <button key={label} type="button" className={iconBtn} title={label}>
-          <Icon className="h-4 w-4" />
+          <SidebarFigmaNavIcon slot={slot} active={false} />
         </button>
       ))}
 
       <SidebarIconSeparator />
 
-      {SIDEBAR_QUICK_ICONS.slice(2, 4).map(({ icon: Icon, label }) => (
+      {SIDEBAR_QUICK_ICONS.slice(2, 4).map(({ label, slot }) => (
         <button key={label} type="button" className={iconBtn} title={label}>
-          <Icon className="h-4 w-4" />
+          <SidebarFigmaNavIcon slot={slot} active={false} />
         </button>
       ))}
     </nav>

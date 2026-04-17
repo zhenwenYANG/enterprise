@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import { Checkbox } from '@/app/components/ui/checkbox'
 import { Input } from '@/app/components/ui/input'
 import { Badge } from '@/app/components/ui/badge'
 import { Switch } from '@/app/components/ui/switch'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/app/components/ui/sheet'
 import { cn } from '@/app/components/ui/utils'
+import { TerminalRoutingCallChainCanvas } from './TerminalRoutingCallChainCanvas'
+import { TerminalRoutingGlobalConfigSheet } from './TerminalRoutingGlobalConfigSheet'
 
 type RouteStatus = '草稿' | '活跃' | '禁用'
 type RouteType = '总是应用' | '意图决策' | '用户@命令'
@@ -21,6 +31,48 @@ type Row = {
   workspaceMembers: readonly string[]
   status: RouteStatus
 }
+
+type TerminalColumnKey =
+  | 'routeId'
+  | 'type'
+  | 'terminal'
+  | 'agent'
+  | 'description'
+  | 'workspace'
+  | 'status'
+
+const TERMINAL_COLUMN_LABELS: Record<TerminalColumnKey, string> = {
+  routeId: '路由ID',
+  type: '类型',
+  terminal: '终端',
+  agent: '智能体',
+  description: '描述',
+  workspace: '工作区',
+  status: '状态',
+}
+
+const TERMINAL_COLUMN_ORDER: TerminalColumnKey[] = [
+  'routeId',
+  'type',
+  'terminal',
+  'agent',
+  'description',
+  'workspace',
+  'status',
+]
+
+const DEFAULT_TERMINAL_COLUMNS_VISIBLE: Record<TerminalColumnKey, boolean> = {
+  routeId: true,
+  type: true,
+  terminal: true,
+  agent: true,
+  description: true,
+  workspace: true,
+  status: true,
+}
+
+const sidebarActionBtn =
+  'block w-full rounded-lg px-1 py-1.5 text-left text-sm text-zinc-900 no-underline transition-colors hover:bg-zinc-50 hover:no-underline'
 
 const MOCK_ROWS: Row[] = Array.from({ length: 24 }, (_, i) => {
   const statuses: RouteStatus[] = ['草稿', '活跃', '禁用']
@@ -91,6 +143,48 @@ function WorkspaceCell({ label, members }: { label: string; members: readonly st
   )
 }
 
+const TERMINAL_COL_TH_CLASS: Record<TerminalColumnKey, string> = {
+  routeId: 'w-[210px]',
+  type: 'w-[210px]',
+  terminal: 'w-[210px]',
+  agent: 'w-[210px]',
+  description: 'min-w-[269px]',
+  workspace: 'w-[210px]',
+  status: 'w-[210px]',
+}
+
+function TerminalRoutingDataCell({ row, colKey }: { row: Row; colKey: TerminalColumnKey }) {
+  const tdBase = 'h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500'
+  switch (colKey) {
+    case 'routeId':
+      return <td className={tdBase}>{row.routeId}</td>
+    case 'type':
+      return <td className={tdBase}>{row.type}</td>
+    case 'terminal':
+      return <td className={cn(tdBase, 'max-w-[210px] truncate')}>{row.terminal}</td>
+    case 'agent':
+      return <td className={tdBase}>{row.agent}</td>
+    case 'description':
+      return (
+        <td className={cn(tdBase, 'max-w-[320px]')}>
+          <span className="line-clamp-2">{row.description}</span>
+        </td>
+      )
+    case 'workspace':
+      return (
+        <td className="h-[38px] px-4 py-3 align-middle">
+          <WorkspaceCell label={row.workspaceLabel} members={row.workspaceMembers} />
+        </td>
+      )
+    case 'status':
+      return (
+        <td className="h-[38px] px-4 py-3 align-middle">
+          <StatusBadge status={row.status} />
+        </td>
+      )
+  }
+}
+
 function TerminalRoutingFilterSidebar({
   showChain,
   onShowChainChange,
@@ -106,6 +200,9 @@ function TerminalRoutingFilterSidebar({
   onToggleScope,
   scopeCounts,
   onClearConditions,
+  onOpenGlobalConfig,
+  onOpenColumns,
+  onCreateRoute,
 }: {
   showChain: boolean
   onShowChainChange: (next: boolean) => void
@@ -121,6 +218,9 @@ function TerminalRoutingFilterSidebar({
   onToggleScope: (scope: RouteScope) => void
   scopeCounts: Record<RouteScope, number>
   onClearConditions: () => void
+  onOpenGlobalConfig: () => void
+  onOpenColumns: () => void
+  onCreateRoute: () => void
 }) {
   type SidebarSection = 'status' | 'type' | 'scope'
   const [openedSections, setOpenedSections] = useState<Record<SidebarSection, boolean>>({
@@ -257,20 +357,16 @@ function TerminalRoutingFilterSidebar({
       </div>
 
       <div className="space-y-2 px-3 py-2">
-        <button type="button" className="block w-full text-left text-sm text-zinc-900 hover:underline">
+        <button type="button" onClick={onCreateRoute} className={sidebarActionBtn}>
           创建路由
         </button>
-        <button type="button" className="block w-full text-left text-sm text-zinc-900 hover:underline">
+        <button type="button" onClick={onOpenGlobalConfig} className={sidebarActionBtn}>
           全局配置
         </button>
-        <button
-          type="button"
-          onClick={onClearConditions}
-          className="block w-full text-left text-sm text-zinc-900 hover:underline"
-        >
+        <button type="button" onClick={onClearConditions} className={sidebarActionBtn}>
           清空条件
         </button>
-        <button type="button" className="block w-full text-left text-sm text-zinc-900 hover:underline">
+        <button type="button" onClick={onOpenColumns} className={sidebarActionBtn}>
           自定义列
         </button>
       </div>
@@ -281,6 +377,11 @@ function TerminalRoutingFilterSidebar({
 export function TerminalRoutingPage() {
   const [page, setPage] = useState(1)
   const [showChain, setShowChain] = useState(false)
+  const [globalConfigOpen, setGlobalConfigOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+  const [columnVisible, setColumnVisible] = useState<Record<TerminalColumnKey, boolean>>({
+    ...DEFAULT_TERMINAL_COLUMNS_VISIBLE,
+  })
   const [searchKeyword, setSearchKeyword] = useState('')
   const [selectedStatuses, setSelectedStatuses] = useState<RouteStatus[]>([])
   const [selectedTypes, setSelectedTypes] = useState<RouteType[]>([])
@@ -370,6 +471,13 @@ export function TerminalRoutingPage() {
     setShowChain(false)
   }
 
+  const visibleColumnKeys = useMemo(
+    () => TERMINAL_COLUMN_ORDER.filter(k => columnVisible[k]),
+    [columnVisible],
+  )
+
+  const tableColSpan = 1 + visibleColumnKeys.length
+
   return (
     <div className="flex h-[calc(100vh-3.5rem)] min-h-0 w-full bg-white">
       <TerminalRoutingFilterSidebar
@@ -389,104 +497,129 @@ export function TerminalRoutingPage() {
         onToggleScope={scope => toggleFilterValue<RouteScope>(selectedScopes, scope, setSelectedScopes)}
         scopeCounts={scopeCounts}
         onClearConditions={clearConditions}
+        onOpenGlobalConfig={() => setGlobalConfigOpen(true)}
+        onOpenColumns={() => setColumnsOpen(true)}
+        onCreateRoute={() => toast.info('创建路由功能即将上线')}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
-        <div className="min-h-0 flex-1 overflow-auto">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1280px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-zinc-200">
-                  <th className="sticky top-0 z-10 w-10 bg-zinc-50 px-2 py-3">
-                    <Checkbox aria-label="全选" />
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    路由ID
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    类型
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    终端
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    智能体
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[269px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    描述
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    工作区
-                  </th>
-                  <th className="sticky top-0 z-10 w-[210px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    状态
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {pageRows.map(row => (
-                  <tr key={row.routeId} className="bg-white hover:bg-zinc-50">
-                    <td className="h-[38px] px-2 py-2 align-middle">
-                      <Checkbox aria-label={`选择 ${row.routeId}`} />
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.routeId}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.type}
-                    </td>
-                    <td className="h-[38px] max-w-[210px] truncate px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.terminal}
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      {row.agent}
-                    </td>
-                    <td className="h-[38px] max-w-[320px] px-4 py-3 align-middle text-sm font-normal leading-5 text-zinc-500">
-                      <span className="line-clamp-2">{row.description}</span>
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle">
-                      <WorkspaceCell label={row.workspaceLabel} members={row.workspaceMembers} />
-                    </td>
-                    <td className="h-[38px] px-4 py-3 align-middle">
-                      <StatusBadge status={row.status} />
-                    </td>
-                  </tr>
-                ))}
-                {pageRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-16 text-center text-sm text-zinc-500">
-                      暂无数据
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <TerminalRoutingGlobalConfigSheet open={globalConfigOpen} onOpenChange={setGlobalConfigOpen} />
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-zinc-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-zinc-500">
-            共 {total} 条，第 {page} / {totalPages} 页
-          </p>
-          <div className="flex items-center gap-1">
+      <Sheet open={columnsOpen} onOpenChange={setColumnsOpen}>
+        <SheetContent side="right" className="border-l border-zinc-200 bg-white sm:max-w-sm">
+          <SheetHeader className="border-b border-zinc-200 pr-10 text-left">
+            <SheetTitle className="text-base font-medium text-zinc-900">自定义列</SheetTitle>
+            <SheetDescription className="text-sm text-zinc-500">选择在表格中显示的列</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-3 px-4 py-4">
+            {TERMINAL_COLUMN_ORDER.map(key => (
+              <label key={key} className="flex cursor-pointer items-center gap-3">
+                <Checkbox
+                  checked={columnVisible[key]}
+                  onCheckedChange={v => {
+                    const nextOn = v === true
+                    setColumnVisible(prev => {
+                      const next = { ...prev, [key]: nextOn }
+                      const count = TERMINAL_COLUMN_ORDER.filter(k => next[k]).length
+                      if (count < 1) {
+                        toast.message('至少保留一列')
+                        return prev
+                      }
+                      return next
+                    })
+                  }}
+                />
+                <span className="text-sm text-zinc-700">{TERMINAL_COLUMN_LABELS[key]}</span>
+              </label>
+            ))}
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+              className="mt-2 rounded-lg px-1 py-1.5 text-left text-sm text-zinc-900 no-underline transition-colors hover:bg-zinc-50 hover:no-underline"
+              onClick={() => setColumnVisible({ ...DEFAULT_TERMINAL_COLUMNS_VISIBLE })}
             >
-              上一页
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-            >
-              下一页
+              恢复默认
             </button>
           </div>
-        </div>
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
+        {showChain ? (
+          <TerminalRoutingCallChainCanvas />
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 overflow-auto">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-0 border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-zinc-200">
+                      <th className="sticky top-0 z-10 w-10 bg-zinc-50 px-2 py-3">
+                        <Checkbox aria-label="全选" />
+                      </th>
+                      {visibleColumnKeys.map((colKey, colIdx) => {
+                        const isLast = colIdx === visibleColumnKeys.length - 1
+                        return (
+                          <th
+                            key={colKey}
+                            className={cn(
+                              'sticky top-0 z-10 bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900',
+                              TERMINAL_COL_TH_CLASS[colKey],
+                              isLast && 'pe-5',
+                            )}
+                          >
+                            {TERMINAL_COLUMN_LABELS[colKey]}
+                          </th>
+                        )
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {pageRows.map(row => (
+                      <tr key={row.routeId} className="bg-white hover:bg-zinc-50">
+                        <td className="h-[38px] px-2 py-2 align-middle">
+                          <Checkbox aria-label={`选择 ${row.routeId}`} />
+                        </td>
+                        {visibleColumnKeys.map(colKey => (
+                          <TerminalRoutingDataCell key={colKey} row={row} colKey={colKey} />
+                        ))}
+                      </tr>
+                    ))}
+                    {pageRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={tableColSpan} className="py-16 text-center text-sm text-zinc-500">
+                          暂无数据
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-2 border-t border-zinc-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-zinc-500">
+                共 {total} 条，第 {page} / {totalPages} 页
+              </p>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                >
+                  上一页
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                >
+                  下一页
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
