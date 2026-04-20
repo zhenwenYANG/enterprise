@@ -1,0 +1,1 @@
+export { MemoryManagementPage } from './MemoryManagementPage'

@@ -1,25 +1,7 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react'
-import {
-  Anchor,
-  BarChart3,
-  Box,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  FileCode2,
-  GitBranch,
-  History,
-  ListVideo,
-  MoreHorizontal,
-  Network,
-  Plug,
-  Puzzle,
-  ScanSearch,
-  Search,
-  SquareTerminal,
-  Tag,
-  Wand2,
-} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Search } from 'lucide-react'
+import { toast } from 'sonner'
+import { Badge } from '@/app/components/ui/badge'
 import { Checkbox } from '@/app/components/ui/checkbox'
 import { Input } from '@/app/components/ui/input'
 import {
@@ -29,118 +11,159 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/app/components/ui/select'
-import { Switch } from '@/app/components/ui/switch'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/app/components/ui/sheet'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/app/components/ui/collapsible'
 import { cn } from '@/app/components/ui/utils'
 
-type DataLayerKey = 'dataset' | 'semanticView' | 'biReport' | 'apiIntegration' | 'queryHistory'
-type PreprocessKey = 'indexing'
-type RuntimeKey = 'plugs' | 'skills' | 'cli' | 'hooks' | 'mcp' | 'sandbox'
+const PROVIDER_OPTIONS = ['阿里云', '腾讯云', 'Modelscope'] as const
+const STATUS_OPTIONS = ['启用', '下线', 'pending'] as const
+const TASK_OPTIONS = ['vl', 'ocr', 'text'] as const
+const PARAM_OPTIONS = ['8B', '32B', '4B'] as const
+const PRECISION_OPTIONS = ['4bit', '8bit', '16bit'] as const
+const DEPLOYMENT_OPTIONS = ['192.168.3.1', 'yun.tencent.com', 'aliyun.com'] as const
+const WORKSPACES = ['默认工作区', '算法中台', '企业云', '沙箱环境'] as const
 
-type SkillRow = {
-  id: string
-  name: string
-  description: string
-  path: string
-  enabled: boolean
-  commitMessage: string
-  updated: string
+type Row = {
+  agentId: string
+  agentName: string
+  workspace: string
+  taskType: string
+  paramScale: string
+  modelFunctions: string[]
+  baseModel: string
+  provider: (typeof PROVIDER_OPTIONS)[number]
+  contentElement: string
+  status: (typeof STATUS_OPTIONS)[number]
+  precision: (typeof PRECISION_OPTIONS)[number]
+  deployment: (typeof DEPLOYMENT_OPTIONS)[number]
 }
 
-const DATA_LAYER_OPTIONS: { key: DataLayerKey; label: string; icon: typeof Database }[] = [
-  { key: 'dataset', label: '数据（Dataset）', icon: Database },
-  { key: 'semanticView', label: '视图（Semantic View）', icon: FileCode2 },
-  { key: 'biReport', label: '报表（BI Report）', icon: BarChart3 },
-  { key: 'apiIntegration', label: 'API & Integration', icon: Plug },
-  { key: 'queryHistory', label: '请求（Query History）', icon: ListVideo },
-]
+const FUNCTION_TAGS = [
+  ['图像描述', '视觉理解'],
+  ['文本生成'],
+  ['视觉理解', '文本生成'],
+  ['图像描述'],
+  ['OCR', '版面理解'],
+] as const
 
-const PREPROCESS_OPTIONS: { key: PreprocessKey; label: string; icon: typeof ScanSearch }[] = [
-  { key: 'indexing', label: '索引（Indexing）', icon: ScanSearch },
-]
+const TASK_TYPES = ['-vl', '-ocr', '-text'] as const
+const PARAMS = ['-8B', '-32B', '-4B'] as const
+const BASE_MODELS = ['Qwen', 'Aria', 'Zephyr', 'Nexus', 'Llama-3', 'InternVL2'] as const
 
-const RUNTIME_OPTIONS: { key: RuntimeKey; label: string; icon: typeof Puzzle }[] = [
-  { key: 'plugs', label: '插件（Plugs）', icon: Puzzle },
-  { key: 'skills', label: '技能（Skills）', icon: Wand2 },
-  { key: 'cli', label: '命令（CLI）', icon: SquareTerminal },
-  { key: 'hooks', label: '触发（Hooks）', icon: Anchor },
-  { key: 'mcp', label: 'MCP', icon: Network },
-  { key: 'sandbox', label: '沙盒（Sandbox）', icon: Box },
-]
+const MOCK_ROWS: Row[] = Array.from({ length: 30 }, (_, i) => {
+  const n = i + 1
+  const slug = ['integrity', 'honesty', 'vision', 'nexus', 'aria'][i % 5]
+  return {
+    agentId: `${slug}-agent${PARAMS[i % PARAMS.length]}`,
+    agentName: `${slug}-agent-${n}`,
+    workspace: WORKSPACES[i % WORKSPACES.length],
+    taskType: TASK_TYPES[i % TASK_TYPES.length],
+    paramScale: PARAMS[i % PARAMS.length],
+    modelFunctions: [...FUNCTION_TAGS[i % FUNCTION_TAGS.length]],
+    baseModel: BASE_MODELS[i % BASE_MODELS.length],
+    provider: PROVIDER_OPTIONS[i % PROVIDER_OPTIONS.length],
+    contentElement: i % 3 === 0 ? '文本' : i % 3 === 1 ? '图像' : '文本+图像',
+    status: STATUS_OPTIONS[i % STATUS_OPTIONS.length],
+    precision: PRECISION_OPTIONS[i % PRECISION_OPTIONS.length],
+    deployment: DEPLOYMENT_OPTIONS[i % DEPLOYMENT_OPTIONS.length],
+  }
+})
 
-const MOCK_SKILLS: SkillRow[] = [
-  {
-    id: '1',
-    name: 'obsidiant',
-    description: '（企业的技能可以修改，查看明细）调用的描述信息',
-    path: 'JSGS/skills',
-    enabled: true,
-    commitMessage: 'initial commit',
-    updated: '12 月前',
-  },
-  {
-    id: '2',
-    name: 'creat_pdf',
-    description: '调用的描述信息',
-    path: 'JSGS/skills',
-    enabled: true,
-    commitMessage: 'added user authentication',
-    updated: '1 月前',
-  },
-  {
-    id: '3',
-    name: 'convert_pdf_to_md',
-    description: '调用的描述信息',
-    path: 'JSGS/skills',
-    enabled: true,
-    commitMessage: 'fixed login bug',
-    updated: '6 日前',
-  },
-  ...Array.from({ length: 21 }, (_, i) => ({
-    id: `m-${i + 4}`,
-    name: `skill_${i + 4}`,
-    description: '调用的描述信息',
-    path: 'JSGS/skills',
-    enabled: i % 7 !== 0,
-    commitMessage: ['initial commit', 'docs: update readme', 'chore: bump'][i % 3],
-    updated: ['数小时前', '4 周前', '1 日前'][i % 3],
-  })),
-]
+type ColumnKey =
+  | 'agentId'
+  | 'agentName'
+  | 'workspace'
+  | 'paramScale'
+  | 'modelFunctions'
+  | 'baseModel'
+  | 'provider'
+  | 'contentElement'
 
-type TabKey = 'enterprise' | 'system' | 'external'
-
-function FilterSidebarRow({
-  label,
-  checked,
-  onCheckedChange,
-  icon: Icon,
-}: {
-  label: string
-  checked: boolean
-  onCheckedChange: (v: boolean) => void
-  icon: ComponentType<{ className?: string }>
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg p-1">
-      <Checkbox checked={checked} onCheckedChange={v => onCheckedChange(v === true)} />
-      <Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
-      <span className="text-sm leading-5 text-zinc-900">{label}</span>
-    </label>
-  )
+const COLUMN_LABELS: Record<ColumnKey, string> = {
+  agentId: '智能体ID',
+  agentName: '智能体名称',
+  workspace: '工作区',
+  paramScale: '参数规模',
+  modelFunctions: '模型功能',
+  baseModel: '基础模型',
+  provider: '服务商',
+  contentElement: '内容元素',
 }
 
-function SidebarGroup({
-  title,
-  children,
-}: {
-  title: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex w-full flex-col gap-1.5 border-b border-zinc-200 px-3 py-2">
-      <p className="text-xs leading-4 text-zinc-400">{title}</p>
-      <div className="flex flex-col gap-1">{children}</div>
-    </div>
-  )
+const DEFAULT_VISIBLE: Record<ColumnKey, boolean> = {
+  agentId: true,
+  agentName: true,
+  workspace: true,
+  paramScale: true,
+  modelFunctions: true,
+  baseModel: true,
+  provider: true,
+  contentElement: true,
+}
+
+type FilterSets = {
+  providers: Set<string>
+  statuses: Set<string>
+  taskTypes: Set<string>
+  paramScales: Set<string>
+  precisions: Set<string>
+  deployments: Set<string>
+}
+
+const EMPTY_FILTERS: FilterSets = {
+  providers: new Set(),
+  statuses: new Set(),
+  taskTypes: new Set(),
+  paramScales: new Set(),
+  precisions: new Set(),
+  deployments: new Set(),
+}
+
+function taskTypeKey(raw: string): string {
+  return raw.replace(/^-/, '')
+}
+
+function paramScaleKey(raw: string): string {
+  return raw.replace(/^-/, '')
+}
+
+function filterRows(rows: Row[], search: string, f: FilterSets): Row[] {
+  const q = search.trim().toLowerCase()
+  return rows.filter(row => {
+    if (q) {
+      const hit =
+        row.agentId.toLowerCase().includes(q) ||
+        row.agentName.toLowerCase().includes(q) ||
+        row.workspace.toLowerCase().includes(q)
+      if (!hit) return false
+    }
+    if (f.providers.size > 0 && !f.providers.has(row.provider)) return false
+    if (f.statuses.size > 0 && !f.statuses.has(row.status)) return false
+    if (f.taskTypes.size > 0 && !f.taskTypes.has(taskTypeKey(row.taskType))) return false
+    if (f.paramScales.size > 0 && !f.paramScales.has(paramScaleKey(row.paramScale))) {
+      return false
+    }
+    if (f.precisions.size > 0 && !f.precisions.has(row.precision)) return false
+    if (f.deployments.size > 0 && !f.deployments.has(row.deployment)) return false
+    return true
+  })
+}
+
+function countWhere(rows: Row[], pred: (r: Row) => boolean): number {
+  return rows.filter(pred).length
+}
+
+function toggleSet<T>(prev: Set<T>, v: T): Set<T> {
+  const next = new Set(prev)
+  if (next.has(v)) next.delete(v)
+  else next.add(v)
+  return next
 }
 
 function buildPageList(current: number, totalPages: number): (number | 'ellipsis')[] {
@@ -160,347 +183,550 @@ function buildPageList(current: number, totalPages: number): (number | 'ellipsis
   return out
 }
 
+type FilterSectionId =
+  | 'provider'
+  | 'status'
+  | 'task'
+  | 'param'
+  | 'precision'
+  | 'deployment'
+
+function FilterCollapsibleSection({
+  title,
+  open,
+  onOpenChange,
+  children,
+}: {
+  title: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  children: React.ReactNode
+}) {
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange} className="w-full border-b border-zinc-200">
+      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 rounded-none px-3 py-2 text-left transition-colors hover:bg-zinc-50">
+        <span className="text-xs font-semibold text-zinc-800">{title}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="space-y-2 px-3 pb-2 data-[state=closed]:animate-none">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+type CheckboxRowProps = {
+  id: string
+  label: string
+  checked: boolean
+  onCheckedChange: (v: boolean) => void
+}
+
+function FilterCheckboxRow({ id, label, checked, onCheckedChange }: CheckboxRowProps) {
+  return (
+    <label className="flex h-6 cursor-pointer items-center gap-3">
+      <Checkbox id={id} checked={checked} onCheckedChange={v => onCheckedChange(v === true)} />
+      <span className="text-sm leading-5 text-zinc-500">{label}</span>
+    </label>
+  )
+}
+
+type SidebarProps = {
+  search: string
+  onSearchChange: (v: string) => void
+  filters: FilterSets
+  setFilters: React.Dispatch<React.SetStateAction<FilterSets>>
+  facetRows: Row[]
+  onClear: () => void
+  onOpenColumns: () => void
+}
+
+function AgentBuilderFilterSidebar({
+  search,
+  onSearchChange,
+  filters,
+  setFilters,
+  facetRows,
+  onClear,
+  onOpenColumns,
+}: SidebarProps) {
+  const count = (pred: (r: Row) => boolean) => countWhere(facetRows, pred)
+
+  const [sectionOpen, setSectionOpen] = useState<Record<FilterSectionId, boolean>>({
+    provider: true,
+    status: true,
+    task: true,
+    param: true,
+    precision: true,
+    deployment: true,
+  })
+
+  const setSection = (id: FilterSectionId) => (open: boolean) =>
+    setSectionOpen(prev => ({ ...prev, [id]: open }))
+
+  return (
+    <aside className="flex w-[280px] shrink-0 flex-col gap-2.5 overflow-y-auto border-r border-zinc-200 bg-white p-2.5">
+      <div className="relative shrink-0 px-1 py-0.5">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <Input
+          placeholder="搜索智能体"
+          value={search}
+          onChange={e => onSearchChange(e.target.value)}
+          className="h-9 rounded-lg border-0 bg-zinc-50 pl-9 pr-3 text-sm placeholder:text-zinc-400"
+        />
+      </div>
+
+      <FilterCollapsibleSection
+        title="服务商"
+        open={sectionOpen.provider}
+        onOpenChange={setSection('provider')}
+      >
+        {PROVIDER_OPTIONS.map(p => (
+          <FilterCheckboxRow
+            key={p}
+            id={`ab-p-${p}`}
+            label={`${p}（${count(r => r.provider === p)}）`}
+            checked={filters.providers.has(p)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, providers: toggleSet(prev.providers, p) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <FilterCollapsibleSection
+        title="状态"
+        open={sectionOpen.status}
+        onOpenChange={setSection('status')}
+      >
+        {STATUS_OPTIONS.map(s => (
+          <FilterCheckboxRow
+            key={s}
+            id={`ab-s-${s}`}
+            label={`${s}（${count(r => r.status === s)}）`}
+            checked={filters.statuses.has(s)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, statuses: toggleSet(prev.statuses, s) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <FilterCollapsibleSection
+        title="任务类型"
+        open={sectionOpen.task}
+        onOpenChange={setSection('task')}
+      >
+        {TASK_OPTIONS.map(t => (
+          <FilterCheckboxRow
+            key={t}
+            id={`ab-t-${t}`}
+            label={`${t}（${count(r => taskTypeKey(r.taskType) === t)}）`}
+            checked={filters.taskTypes.has(t)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, taskTypes: toggleSet(prev.taskTypes, t) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <FilterCollapsibleSection
+        title="参数规模"
+        open={sectionOpen.param}
+        onOpenChange={setSection('param')}
+      >
+        {PARAM_OPTIONS.map(z => (
+          <FilterCheckboxRow
+            key={z}
+            id={`ab-z-${z}`}
+            label={`${z}（${count(r => paramScaleKey(r.paramScale) === z)}）`}
+            checked={filters.paramScales.has(z)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, paramScales: toggleSet(prev.paramScales, z) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <FilterCollapsibleSection
+        title="支持精度"
+        open={sectionOpen.precision}
+        onOpenChange={setSection('precision')}
+      >
+        {PRECISION_OPTIONS.map(q => (
+          <FilterCheckboxRow
+            key={q}
+            id={`ab-q-${q}`}
+            label={`${q}（${count(r => r.precision === q)}）`}
+            checked={filters.precisions.has(q)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, precisions: toggleSet(prev.precisions, q) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <FilterCollapsibleSection
+        title="模型部署"
+        open={sectionOpen.deployment}
+        onOpenChange={setSection('deployment')}
+      >
+        {DEPLOYMENT_OPTIONS.map(d => (
+          <FilterCheckboxRow
+            key={d}
+            id={`ab-d-${d}`}
+            label={`${d}（${count(r => r.deployment === d)}）`}
+            checked={filters.deployments.has(d)}
+            onCheckedChange={() =>
+              setFilters(prev => ({ ...prev, deployments: toggleSet(prev.deployments, d) }))
+            }
+          />
+        ))}
+      </FilterCollapsibleSection>
+
+      <div className="space-y-2 px-3 py-2">
+        <button
+          type="button"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
+          onClick={() => toast.info('添加模型功能即将上线')}
+        >
+          添加模型
+        </button>
+        <button
+          type="button"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
+          onClick={() => {
+            setSectionOpen({
+              provider: true,
+              status: true,
+              task: true,
+              param: true,
+              precision: true,
+              deployment: true,
+            })
+            onClear()
+          }}
+        >
+          清空条件
+        </button>
+        <button
+          type="button"
+          className="block w-full rounded-lg text-left text-sm text-zinc-900 transition-colors hover:bg-zinc-50"
+          onClick={onOpenColumns}
+        >
+          自定义列
+        </button>
+      </div>
+    </aside>
+  )
+}
+
 export function AgentBuilderPage() {
-  const [settingsSearch, setSettingsSearch] = useState('')
-  const [dataLayer, setDataLayer] = useState<Set<DataLayerKey>>(new Set())
-  const [preprocess, setPreprocess] = useState<Set<PreprocessKey>>(new Set())
-  const [runtime, setRuntime] = useState<RuntimeKey>('skills')
-  const [tab, setTab] = useState<TabKey>('enterprise')
-  const [skillSearch, setSkillSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const [rows, setRows] = useState<SkillRow[]>(MOCK_SKILLS)
+  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<FilterSets>(EMPTY_FILTERS)
+  const [visible, setVisible] = useState<Record<ColumnKey, boolean>>({ ...DEFAULT_VISIBLE })
+  const [columnsOpen, setColumnsOpen] = useState(false)
 
-  const filteredRows = useMemo(() => {
-    const q = skillSearch.trim().toLowerCase()
-    return rows.filter(r => {
-      if (!q) return true
-      return (
-        r.name.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q) ||
-        r.path.toLowerCase().includes(q)
-      )
-    })
-  }, [rows, skillSearch])
+  const facetRows = MOCK_ROWS
+  const filteredRows = useMemo(
+    () => filterRows(MOCK_ROWS, search, filters),
+    [search, filters],
+  )
 
-  const total = filteredRows.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const safePage = Math.min(page, totalPages)
-  const pageSlice = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
-  const pageItems = buildPageList(safePage, totalPages)
+  const filterKey = useMemo(
+    () =>
+      JSON.stringify({
+        search,
+        providers: [...filters.providers].sort(),
+        statuses: [...filters.statuses].sort(),
+        taskTypes: [...filters.taskTypes].sort(),
+        paramScales: [...filters.paramScales].sort(),
+        precisions: [...filters.precisions].sort(),
+        deployments: [...filters.deployments].sort(),
+      }),
+    [search, filters],
+  )
 
   useEffect(() => {
     setPage(1)
-  }, [skillSearch])
+  }, [filterKey])
+
+  const total = filteredRows.length
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   useEffect(() => {
     setPage(p => Math.min(p, totalPages))
   }, [totalPages])
 
-  const toggleData = (key: DataLayerKey) => {
-    setDataLayer(prev => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
+  const safePage = Math.min(page, totalPages)
+  const pageSlice = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
 
-  const togglePre = (key: PreprocessKey) => {
-    setPreprocess(prev => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
+  const pageItems = buildPageList(safePage, totalPages)
+
+  const visibleKeys = (Object.keys(COLUMN_LABELS) as ColumnKey[]).filter(k => visible[k])
+
+  const clearFilters = () => {
+    setSearch('')
+    setFilters({
+      providers: new Set(),
+      statuses: new Set(),
+      taskTypes: new Set(),
+      paramScales: new Set(),
+      precisions: new Set(),
+      deployments: new Set(),
     })
+    setPage(1)
   }
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 bg-white">
-      <aside className="flex w-[280px] shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white p-2.5">
-        <div className="relative shrink-0 px-1 py-0.5">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <Input
-            placeholder="搜索设置"
-            value={settingsSearch}
-            onChange={e => setSettingsSearch(e.target.value)}
-            className="h-9 rounded-lg border-0 bg-zinc-50 pl-9 pr-3 text-sm placeholder:text-zinc-400"
-          />
-        </div>
+      <AgentBuilderFilterSidebar
+        search={search}
+        onSearchChange={setSearch}
+        filters={filters}
+        setFilters={setFilters}
+        facetRows={facetRows}
+        onClear={clearFilters}
+        onOpenColumns={() => setColumnsOpen(true)}
+      />
 
-        <SidebarGroup title="数据层">
-          {DATA_LAYER_OPTIONS.map(({ key, label, icon }) => (
-            <FilterSidebarRow
-              key={key}
-              label={label}
-              icon={icon}
-              checked={dataLayer.has(key)}
-              onCheckedChange={() => toggleData(key)}
-            />
-          ))}
-        </SidebarGroup>
-
-        <SidebarGroup title="预处理">
-          {PREPROCESS_OPTIONS.map(({ key, label, icon }) => (
-            <FilterSidebarRow
-              key={key}
-              label={label}
-              icon={icon}
-              checked={preprocess.has(key)}
-              onCheckedChange={() => togglePre(key)}
-            />
-          ))}
-        </SidebarGroup>
-
-        <SidebarGroup title="运行期">
-          {RUNTIME_OPTIONS.map(({ key, label, icon: Icon }) => (
+      <Sheet open={columnsOpen} onOpenChange={setColumnsOpen}>
+        <SheetContent side="right" className="border-l border-zinc-200 bg-white sm:max-w-sm">
+          <SheetHeader className="border-b border-zinc-200 pr-10 text-left">
+            <SheetTitle className="text-base text-zinc-900">自定义列</SheetTitle>
+            <SheetDescription className="text-sm text-zinc-500">
+              选择在表格中显示的列
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-3 px-4 py-4">
+            {(Object.keys(COLUMN_LABELS) as ColumnKey[]).map(key => (
+              <label key={key} className="flex cursor-pointer items-center gap-3">
+                <Checkbox
+                  checked={visible[key]}
+                  onCheckedChange={v => {
+                    const on = v === true
+                    if (!on && visibleKeys.length <= 1) {
+                      toast.message('至少保留一列')
+                      return
+                    }
+                    setVisible(prev => ({ ...prev, [key]: on }))
+                  }}
+                />
+                <span className="text-sm text-zinc-700">{COLUMN_LABELS[key]}</span>
+              </label>
+            ))}
             <button
-              key={key}
               type="button"
-              onClick={() => setRuntime(key)}
-              aria-pressed={runtime === key}
-              className={cn(
-                'flex w-full cursor-pointer items-center gap-3 rounded-[5px] p-1 text-left transition-colors',
-                runtime === key ? 'bg-zinc-200' : 'hover:bg-zinc-50',
-              )}
+              className="mt-2 text-left text-sm text-zinc-900 hover:underline"
+              onClick={() => setVisible({ ...DEFAULT_VISIBLE })}
             >
-              <Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
-              <span className="text-sm leading-5 text-zinc-900">{label}</span>
+              恢复默认
             </button>
-          ))}
-        </SidebarGroup>
-      </aside>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2.5">
-        <div className="flex h-[50px] shrink-0 items-center justify-between gap-2">
-          <div className="flex items-center rounded-[10px] bg-zinc-100 p-0.5">
-            {(
-              [
-                { id: 'enterprise' as const, label: '企业' },
-                { id: 'system' as const, label: '系统' },
-                { id: 'external' as const, label: '外部' },
-              ] as const
-            ).map(t => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  'rounded-[10px] px-2 py-1 text-sm font-medium leading-5 transition-colors',
-                  tab === t.id
-                    ? 'border border-zinc-200 bg-white text-zinc-900 shadow-sm'
-                    : 'text-zinc-900 hover:bg-zinc-50/80',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:gap-2.5">
-            <Select defaultValue="main">
-              <SelectTrigger className="h-9 w-[106px] min-w-0">
-                <GitBranch className="h-4 w-4 shrink-0 text-zinc-500" />
-                <SelectValue placeholder="main" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="main">main</SelectItem>
-                <SelectItem value="dev">dev</SelectItem>
-              </SelectContent>
-            </Select>
-            <button
-              type="button"
-              className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-white px-3 text-sm text-zinc-500"
-            >
-              <GitBranch className="h-4 w-4" />
-              11个分支
-            </button>
-            <button
-              type="button"
-              className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-white px-3 text-sm text-zinc-500"
-            >
-              <Tag className="h-4 w-4" />
-              180个标签
-            </button>
-            <div className="relative w-full min-w-[200px] max-w-[294px] sm:w-[294px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <Input
-                placeholder="搜索技能"
-                value={skillSearch}
-                onChange={e => setSkillSearch(e.target.value)}
-                className="h-9 rounded-lg border-zinc-200 bg-white pl-9 pr-3 text-sm placeholder:text-zinc-400"
-              />
-            </div>
-          </div>
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto pr-2">
+          <table className="w-max min-w-full border-collapse text-left [word-break:break-word]">
+            <thead>
+              <tr className="border-b border-zinc-200">
+                <th className="sticky top-0 z-10 w-8 min-w-[32px] bg-zinc-50 px-2 py-3">
+                  <Checkbox aria-label="全选" />
+                </th>
+                {visibleKeys.map((key, colIdx) => {
+                  const isLastCol = colIdx === visibleKeys.length - 1
+                  return (
+                    <th
+                      key={key}
+                      className={cn(
+                        'sticky top-0 z-10 bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900',
+                        key === 'agentId' ? 'min-w-[240px]' : 'min-w-[12rem]',
+                        isLastCol && 'pe-5',
+                      )}
+                    >
+                      {COLUMN_LABELS[key]}
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {pageSlice.map(row => (
+                <tr key={row.agentId} className="bg-white hover:bg-zinc-50">
+                  <td className="min-h-[38px] w-8 min-w-[32px] px-2 py-3 align-top">
+                    <Checkbox aria-label={`选择 ${row.agentName}`} />
+                  </td>
+                  {visibleKeys.map((col, colIdx) => {
+                    const isLastCol = colIdx === visibleKeys.length - 1
+                    const cellPad = cn('px-4 py-3 align-top', isLastCol && 'pe-5')
+                    const cellText = cn(
+                      cellPad,
+                      'text-sm font-normal leading-5 text-zinc-500 [overflow-wrap:anywhere]',
+                    )
+                    if (col === 'agentId') {
+                      return (
+                        <td
+                          key={col}
+                          className={cn(cellText, 'min-w-[240px] break-all font-mono')}
+                        >
+                          {row.agentId}
+                        </td>
+                      )
+                    }
+                    if (col === 'agentName') {
+                      return (
+                        <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                          {row.agentName}
+                        </td>
+                      )
+                    }
+                    if (col === 'workspace') {
+                      return (
+                        <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                          {row.workspace}
+                        </td>
+                      )
+                    }
+                    if (col === 'paramScale') {
+                      return (
+                        <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                          {row.paramScale}
+                        </td>
+                      )
+                    }
+                    if (col === 'modelFunctions') {
+                      return (
+                        <td
+                          key={col}
+                          className={cn(
+                            'min-h-[38px] min-w-[12rem] px-2 py-3 align-top',
+                            isLastCol && 'pe-5',
+                          )}
+                        >
+                          <div className="flex min-w-0 flex-wrap items-start gap-2">
+                            {row.modelFunctions.map(tag => (
+                              <Badge
+                                key={tag}
+                                variant="outline"
+                                className="max-w-full shrink whitespace-normal break-words border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-normal leading-snug text-zinc-600 [overflow-wrap:anywhere] overflow-visible"
+                              >
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+                        </td>
+                      )
+                    }
+                    if (col === 'baseModel') {
+                      return (
+                        <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                          {row.baseModel}
+                        </td>
+                      )
+                    }
+                    if (col === 'provider') {
+                      return (
+                        <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                          {row.provider}
+                        </td>
+                      )
+                    }
+                    return (
+                      <td key={col} className={cn(cellText, 'min-w-[12rem]')}>
+                        {row.contentElement}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <div className="mt-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200">
-          <div className="flex h-[60px] shrink-0 items-center justify-between gap-3 bg-zinc-100 px-5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-zinc-200 to-zinc-300" />
-              <div className="flex min-w-0 items-center gap-2">
-                <Tag className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
-                <span className="truncate text-sm leading-5 text-zinc-500">
-                  Added recommendation to grill-me skill
-                </span>
-              </div>
-            </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-zinc-200 bg-white p-3 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-0">
             <button
               type="button"
-              className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-white px-3 text-sm text-zinc-500"
-            >
-              <History className="h-4 w-4" />
-              17次提交
-            </button>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-max min-w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-zinc-200">
-                  <th className="sticky top-0 z-10 w-8 min-w-[32px] bg-zinc-50 px-2 py-3">
-                    <Checkbox aria-label="全选" />
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[200px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    名称
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[280px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    描述
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[140px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    路径
-                  </th>
-                  <th className="sticky top-0 z-10 w-[120px] min-w-[120px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    启用
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[180px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    提交说明
-                  </th>
-                  <th className="sticky top-0 z-10 min-w-[100px] bg-zinc-50 px-4 py-3 text-base font-medium leading-6 text-zinc-900">
-                    更新时间
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {pageSlice.map(row => (
-                  <tr key={row.id} className="bg-white hover:bg-zinc-50">
-                    <td className="w-8 min-w-[32px] px-2 py-3 align-middle">
-                      <Checkbox aria-label={`选择 ${row.name}`} />
-                    </td>
-                    <td className="px-4 py-3 align-top font-mono text-sm leading-5 text-zinc-500">
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-3 align-top text-sm leading-5 text-zinc-500">
-                      {row.description}
-                    </td>
-                    <td className="px-4 py-3 align-top font-mono text-sm leading-5 text-zinc-500">
-                      {row.path}
-                    </td>
-                    <td className="px-4 py-3 align-middle">
-                      <Switch
-                        checked={row.enabled}
-                        onCheckedChange={v => {
-                          setRows(prev =>
-                            prev.map(r => (r.id === row.id ? { ...r, enabled: v } : r)),
-                          )
-                        }}
-                        aria-label={`${row.name} 启用`}
-                      />
-                    </td>
-                    <td className="px-4 py-3 align-top text-sm leading-5 text-zinc-500">
-                      {row.commitMessage}
-                    </td>
-                    <td className="px-4 py-3 align-top text-sm leading-5 text-zinc-500">
-                      {row.updated}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-zinc-200 bg-white p-3 sm:gap-3">
-            <div className="flex flex-wrap items-center gap-0">
-              <button
-                type="button"
-                aria-label="上一页"
-                disabled={safePage <= 1}
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                className={cn(
-                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
-                  'hover:bg-zinc-50 hover:text-zinc-900',
-                  'focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none',
-                  'disabled:pointer-events-none disabled:opacity-50',
-                )}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="下一页"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                className={cn(
-                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
-                  'hover:bg-zinc-50 hover:text-zinc-900',
-                  'focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none',
-                  'disabled:pointer-events-none disabled:opacity-50',
-                )}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              {pageItems.map((item, idx) =>
-                item === 'ellipsis' ? (
-                  <span
-                    key={`e-${idx}`}
-                    className="inline-flex h-9 min-w-9 items-center justify-center text-zinc-500"
-                    aria-hidden
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setPage(item)}
-                    className={cn(
-                      'inline-flex min-h-9 min-w-[34px] items-center justify-center rounded-lg px-2 text-sm',
-                      item === safePage
-                        ? 'font-medium text-zinc-900'
-                        : 'text-zinc-600 hover:bg-zinc-50',
-                    )}
-                  >
-                    {item}
-                  </button>
-                ),
+              aria-label="上一页"
+              disabled={safePage <= 1}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
+                'hover:bg-zinc-50 hover:text-zinc-900',
+                'focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none',
+                'disabled:pointer-events-none disabled:opacity-50',
               )}
-            </div>
-
-            <p className="text-sm leading-5 text-zinc-500">
-              共计 {total} 行数据，每页
-            </p>
-            <Select
-              value={String(pageSize)}
-              onValueChange={v => {
-                const next = Number(v)
-                setPageSize(next)
-                setPage(1)
-              }}
             >
-              <SelectTrigger
-                size="sm"
-                className="h-8 w-[72px] shrink-0 rounded-lg border-zinc-200 bg-white px-2 text-sm text-zinc-700 shadow-none"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="30">30</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-              </SelectContent>
-            </Select>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="下一页"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors',
+                'hover:bg-zinc-50 hover:text-zinc-900',
+                'focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none',
+                'disabled:pointer-events-none disabled:opacity-50',
+              )}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            {pageItems.map((item, idx) =>
+              item === 'ellipsis' ? (
+                <span
+                  key={`e-${idx}`}
+                  className="inline-flex h-9 min-w-9 items-center justify-center text-zinc-500"
+                  aria-hidden
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setPage(item)}
+                  className={cn(
+                    'inline-flex min-h-9 min-w-[34px] items-center justify-center rounded-lg px-2 text-sm',
+                    item === safePage
+                      ? 'font-medium text-zinc-900'
+                      : 'text-zinc-600 hover:bg-zinc-50',
+                  )}
+                >
+                  {item}
+                </button>
+              ),
+            )}
           </div>
+
+          <p className="text-sm leading-5 text-zinc-500">
+            共计 {total} 行数据，每页
+          </p>
+          <Select
+            value={String(pageSize)}
+            onValueChange={v => {
+              const next = Number(v)
+              setPageSize(next)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              className="h-8 w-[72px] shrink-0 rounded-lg border-zinc-200 bg-white px-2 text-sm text-zinc-700 shadow-none"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="30">30</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
     </div>

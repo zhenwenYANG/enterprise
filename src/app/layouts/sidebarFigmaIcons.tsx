@@ -92,7 +92,7 @@ function VoiceComposite() {
       <img
         src={voicePartB}
         alt=""
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[11.33px] w-2 -translate-x-1/2 -translate-y-1/2 object-contain"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[11.33px] w-2 -translate-x-1/2 -translate-y-1/2 scale-x-[-1] object-contain"
       />
       <img
         src={voicePartA}

@@ -15,6 +15,11 @@ import { TerminalRoutingPage } from '@/app/pages/terminal-routing'
 import { ModelGatewayPage } from '@/app/pages/model-gateway'
 import { EfficiencyPlazaAppDetailPage, EfficiencyPlazaPage } from '@/app/pages/efficiency-plaza'
 import { CloudDrivePage } from '@/app/pages/cloud-drive'
+import { ToolRegistrationPage } from '@/app/pages/tool-registration'
+import { EnterpriseVectorStorePage } from '@/app/pages/enterprise-vector-store'
+import { MemoryManagementPage } from '@/app/pages/memory-management'
+import { DeviceManagementPage } from '@/app/pages/device-management'
+import { VoiceIdentityPage } from '@/app/pages/voice-identity'
 
 export const router = createHashRouter([
   {
@@ -37,8 +42,9 @@ export const router = createHashRouter([
           { path: 'agent-builder', Component: AgentBuilderPage },
           {
             path: 'tenants',
-            Component: () => createElement(Navigate, { to: '/agent-builder', replace: true }),
+            Component: () => createElement(Navigate, { to: '/tool-registration', replace: true }),
           },
+          { path: 'tool-registration', Component: ToolRegistrationPage },
           { path: 'users', Component: UsersPage },
           { path: 'efficiency-evaluation', Component: EfficiencyEvaluationPage },
           { path: 'permission-groups', Component: PermissionGroupsPage },
@@ -47,6 +53,10 @@ export const router = createHashRouter([
           { path: 'efficiency-plaza', Component: EfficiencyPlazaPage },
           { path: 'efficiency-plaza/app/:appId', Component: EfficiencyPlazaAppDetailPage },
           { path: 'cloud-drive', Component: CloudDrivePage },
+          { path: 'enterprise-vector-store', Component: EnterpriseVectorStorePage },
+          { path: 'memory-management', Component: MemoryManagementPage },
+          { path: 'device-management', Component: DeviceManagementPage },
+          { path: 'voice-identity', Component: VoiceIdentityPage },
           { path: 'settings', Component: SettingsPage },
         ],
       },

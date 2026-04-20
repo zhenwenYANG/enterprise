@@ -16,8 +16,8 @@ import {
  * 主导航共 7 项（与路由一致）。侧栏按 Figma：**3 | 4 | 4 | 2** 共 13 格 + 分隔线
  * - 第 1 组 3：仪表盘、效率评估、权限分组
  * - 第 2 组 4：终端路由、模型网关、提效广场、企业云盘
- * - 第 3 组 4：用户、智能体构建、服务、模型（快捷）（第 9 项为智能体构建，图标 slot 9 不变）
- * - 第 4 组 2：网络、数据（快捷）
+ * - 第 3 组 4：智能体构建、工具注册、企业向量库、记忆管理
+ * - 第 4 组：音频设备、声纹音色（第 13 格组合图标）
  */
 const PRIMARY_NAV: readonly { path: string; label: string; slot: SidebarFigmaSlot }[] = [
   { path: '/', label: '仪表盘', slot: 1 },
@@ -30,8 +30,8 @@ const PRIMARY_NAV: readonly { path: string; label: string; slot: SidebarFigmaSlo
 ] as const
 
 const SECONDARY_NAV: readonly { path: string; label: string; slot: SidebarFigmaSlot }[] = [
-  { path: '/users', label: '用户', slot: 8 },
-  { path: '/agent-builder', label: '智能体构建', slot: 9 },
+  { path: '/agent-builder', label: '智能体构建', slot: 8 },
+  { path: '/tool-registration', label: '工具注册', slot: 9 },
 ] as const
 
 const ALL_NAV_FOR_HEADER = [...PRIMARY_NAV, ...SECONDARY_NAV] as const
@@ -40,17 +40,18 @@ function SidebarIconSeparator() {
   return <div className="mx-auto h-px w-5 bg-zinc-200" aria-hidden />
 }
 
-const SIDEBAR_QUICK_ICONS: readonly { label: string; slot: SidebarFigmaSlot }[] = [
-  { label: '服务', slot: 10 },
-  { label: '模型', slot: 11 },
-  { label: '网络', slot: 12 },
-  { label: '数据', slot: 13 },
-] as const
-
 function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
   const location = useLocation()
-  const iconBtn =
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20'
+  const enterpriseVectorActive =
+    location.pathname === '/enterprise-vector-store' ||
+    location.pathname.startsWith('/enterprise-vector-store/')
+  const memoryManagementActive =
+    location.pathname === '/memory-management' || location.pathname.startsWith('/memory-management/')
+  const deviceManagementActive =
+    location.pathname === '/device-management' ||
+    location.pathname.startsWith('/device-management/')
+  const voiceIdentityActive =
+    location.pathname === '/voice-identity' || location.pathname.startsWith('/voice-identity/')
 
   const navLinkClass = (isActive: boolean) =>
     cn(
@@ -126,19 +127,42 @@ function MainLayoutSidebarNavIcons({ collapsed }: { collapsed: boolean }) {
         )
       })}
 
-      {SIDEBAR_QUICK_ICONS.slice(0, 2).map(({ label, slot }) => (
-        <button key={label} type="button" className={iconBtn} title={label}>
-          <SidebarFigmaNavIcon slot={slot} active={false} />
-        </button>
-      ))}
+      <NavLink
+        to="/enterprise-vector-store"
+        className={navLinkClass(enterpriseVectorActive)}
+        title="企业向量库"
+      >
+        <SidebarFigmaNavIcon slot={10} active={enterpriseVectorActive} />
+        {!collapsed && <span className="text-sm whitespace-nowrap">企业向量库</span>}
+      </NavLink>
+      <NavLink
+        to="/memory-management"
+        className={navLinkClass(memoryManagementActive)}
+        title="记忆管理"
+      >
+        <SidebarFigmaNavIcon slot={11} active={memoryManagementActive} />
+        {!collapsed && <span className="text-sm whitespace-nowrap">记忆管理</span>}
+      </NavLink>
 
       <SidebarIconSeparator />
 
-      {SIDEBAR_QUICK_ICONS.slice(2, 4).map(({ label, slot }) => (
-        <button key={label} type="button" className={iconBtn} title={label}>
-          <SidebarFigmaNavIcon slot={slot} active={false} />
-        </button>
-      ))}
+      <NavLink
+        to="/device-management"
+        className={navLinkClass(deviceManagementActive)}
+        title="音频设备"
+      >
+        <SidebarFigmaNavIcon slot={12} active={deviceManagementActive} />
+        {!collapsed && <span className="text-sm whitespace-nowrap">音频设备</span>}
+      </NavLink>
+
+      <NavLink
+        to="/voice-identity"
+        className={navLinkClass(voiceIdentityActive)}
+        title="声纹音色"
+      >
+        <SidebarFigmaNavIcon slot={13} active={voiceIdentityActive} />
+        {!collapsed && <span className="text-sm whitespace-nowrap">声纹音色</span>}
+      </NavLink>
     </nav>
   )
 }
@@ -224,6 +248,33 @@ export function MainLayoutHeader({ leading }: { leading?: ReactNode } = {}) {
   }
   if (location.pathname.startsWith('/efficiency-plaza/app/')) {
     current = '提效广场 · 应用维护'
+  }
+  if (location.pathname === '/tool-registration' || location.pathname.startsWith('/tool-registration/')) {
+    current = '工具注册'
+  }
+  if (
+    location.pathname === '/enterprise-vector-store' ||
+    location.pathname.startsWith('/enterprise-vector-store/')
+  ) {
+    current = '企业向量库'
+  }
+  if (
+    location.pathname === '/memory-management' ||
+    location.pathname.startsWith('/memory-management/')
+  ) {
+    current = '记忆管理'
+  }
+  if (
+    location.pathname === '/device-management' ||
+    location.pathname.startsWith('/device-management/')
+  ) {
+    current = '设备管理'
+  }
+  if (
+    location.pathname === '/voice-identity' ||
+    location.pathname.startsWith('/voice-identity/')
+  ) {
+    current = '声纹音色'
   }
   if (!current) {
     current = '管理后台'

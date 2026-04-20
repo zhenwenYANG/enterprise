@@ -1,0 +1,1 @@
+export { ToolRegistrationPage } from './ToolRegistrationPage'
