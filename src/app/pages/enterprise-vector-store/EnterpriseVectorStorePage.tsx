@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import {
   ChevronDown,
   ChevronLeft,
@@ -21,40 +22,10 @@ import {
 } from '@/app/components/ui/select'
 import { Switch } from '@/app/components/ui/switch'
 import { cn } from '@/app/components/ui/utils'
+import { FileGraphWorkspace, type KnowledgeFileContext } from './FileGraphWorkspace'
+import { MOCK_VECTOR_FILES, type VectorFileRow } from './vectorStoreMockData'
 
-type VectorFileRow = {
-  id: string
-  fileName: string
-  archiveDir: string
-  summary: string
-  segmentMode: string
-  ownerInitial: string
-  lastModified: string
-}
-
-const SEGMENT_MODES = ['按字符块', '按页切块', '父子切块', '智能切块'] as const
-
-const MOCK_ROWS: VectorFileRow[] = Array.from({ length: 24 }, (_, i) => ({
-  id: `doc-${10000 + i}.html`,
-  fileName:
-    i % 4 === 0
-      ? '城市桥梁养护技术规范摘要.html'
-      : i % 4 === 1
-        ? '路网监测设备接入说明.html'
-        : i % 4 === 2
-          ? '隧道巡检知识条目汇总.html'
-          : '恶劣天气应急预案索引.html',
-  archiveDir: i % 2 === 0 ? '养护知识库' : '桥梁知识库',
-  summary:
-    i % 3 === 0
-      ? '收录养护频次、材料与作业安全要点，供检索与问答引用。'
-      : i % 3 === 1
-        ? '说明监测点位编码规则与数据上云接口约定。'
-        : '结构化整理巡检项与处置预案条目，支持向量召回。',
-  segmentMode: SEGMENT_MODES[i % SEGMENT_MODES.length],
-  ownerInitial: ['杨', '赵', '顾'][i % 3],
-  lastModified: `2025-${String((i % 9) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')} ${String(9 + (i % 8)).padStart(2, '0')}:${String((i * 3) % 60).padStart(2, '0')}:00`,
-}))
+const MOCK_ROWS = MOCK_VECTOR_FILES
 
 const OWNER_OPTIONS = [
   '杨晋磊（研发部）',
@@ -114,6 +85,11 @@ function FilterCheckboxRow({
 
 export function EnterpriseVectorStorePage() {
   const [fileGraph, setFileGraph] = useState(false)
+  const [knowledgeFile, setKnowledgeFile] = useState<KnowledgeFileContext | null>(null)
+
+  useEffect(() => {
+    if (!fileGraph) setKnowledgeFile(null)
+  }, [fileGraph])
   const [searchApp, setSearchApp] = useState('')
   const [ownerSearch, setOwnerSearch] = useState('')
   const [ownerPick, setOwnerPick] = useState<Record<string, boolean>>(() =>
@@ -160,6 +136,15 @@ export function EnterpriseVectorStorePage() {
     })
   }
 
+  const openKnowledgeGraph = (row: VectorFileRow) => {
+    setKnowledgeFile({
+      fileId: row.id,
+      fileName: row.fileName,
+      segmentMode: row.segmentMode,
+    })
+    setFileGraph(true)
+  }
+
   const clearFilters = () => {
     setSearchApp('')
     setOwnerSearch('')
@@ -170,7 +155,6 @@ export function EnterpriseVectorStorePage() {
     setStatusOff(false)
     setScope1(false)
     setScope2(false)
-    setFileGraph(false)
     toast.success('已清空条件')
   }
 
@@ -285,7 +269,14 @@ export function EnterpriseVectorStorePage() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+        {fileGraph ? (
+          <FileGraphWorkspace
+            knowledgeFile={knowledgeFile}
+            onCloseKnowledge={() => setKnowledgeFile(null)}
+          />
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
           <div className="inline-block min-w-full px-2.5 pb-2.5 pt-2.5 align-top">
             <table className="w-full min-w-[1280px] border-collapse">
               <thead className="sticky top-0 z-10 bg-zinc-50">
@@ -322,11 +313,18 @@ export function EnterpriseVectorStorePage() {
                   <th className="min-w-[210px] px-4 py-3 text-left text-base font-medium leading-6 text-zinc-900">
                     最后修改
                   </th>
+                  <th className="min-w-[120px] px-4 py-3 text-left text-base font-medium leading-6 text-zinc-900">
+                    操作
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {visibleRows.map(r => (
-                  <tr key={r.id} className="bg-white hover:bg-zinc-50">
+                  <tr
+                    key={r.id}
+                    className="bg-white hover:bg-zinc-50"
+                    onDoubleClick={() => openKnowledgeGraph(r)}
+                  >
                     <td className="w-8 px-2 py-3">
                       <Checkbox
                         checked={rowSelection.has(r.id)}
@@ -339,7 +337,13 @@ export function EnterpriseVectorStorePage() {
                       {r.id}
                     </td>
                     <td className="min-w-[210px] max-w-[320px] px-4 py-3 align-top text-sm font-normal leading-5 text-zinc-500 break-words whitespace-normal">
-                      {r.fileName}
+                      <Link
+                        to={`/enterprise-vector-store/file/${encodeURIComponent(r.id)}`}
+                        className="text-zinc-900 underline-offset-2 hover:underline"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        {r.fileName}
+                      </Link>
                     </td>
                     <td className="min-w-[120px] px-4 py-3 align-top text-sm font-normal leading-5 text-zinc-500 whitespace-normal">
                       {r.archiveDir}
@@ -376,14 +380,26 @@ export function EnterpriseVectorStorePage() {
                     <td className="min-w-[180px] px-4 py-3 align-top font-mono text-sm font-normal leading-5 text-zinc-500 whitespace-normal break-all">
                       {r.lastModified}
                     </td>
+                    <td className="px-4 py-3 align-top">
+                      <button
+                        type="button"
+                        className="text-sm font-normal text-zinc-900 underline-offset-2 hover:underline"
+                        onClick={e => {
+                          e.stopPropagation()
+                          openKnowledgeGraph(r)
+                        }}
+                      >
+                        知识图库
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+            </div>
 
-        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-3 border-t border-zinc-200 bg-white p-3">
+            <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-3 border-t border-zinc-200 bg-white p-3">
           <div className="inline-flex overflow-hidden rounded-lg border border-zinc-200">
             <button
               type="button"
@@ -444,7 +460,9 @@ export function EnterpriseVectorStorePage() {
               <SelectItem value="50">50</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

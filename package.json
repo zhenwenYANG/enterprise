@@ -1,7 +1,7 @@
 {
   "name": "frontend-enterprise-manage",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.26.17",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -39,6 +39,7 @@
     "@radix-ui/react-toggle-group": "1.1.2",
     "@radix-ui/react-tooltip": "1.1.8",
     "@tanstack/react-table": "^8.21.3",
+    "@xyflow/react": "^12.3.6",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
